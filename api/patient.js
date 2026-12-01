@@ -7,7 +7,7 @@
 const SITE = "https://paarth-khandelwal.github.io"; // only our own pages may call this
 const DB_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;   // set by Vercel when the
 const DB_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN; // database is connected
-const FIELDS = ["n","a","b","al","c","m","no","en","ep","r","h","s","d","ho","v","i","x","rp"];
+const FIELDS = ["n","a","b","al","c","m","no","en","ep","r","h","s","d","dp","ho","v","i","x","rp"];
 
 async function redis(...command) {
   const res = await fetch(DB_URL, { method: "POST", headers: { Authorization: "Bearer " + DB_TOKEN }, body: JSON.stringify(command) });
@@ -47,7 +47,11 @@ export async function POST(request) {
   if (body.action === "save") {
     const rec = {};
     for (const k of FIELDS) { const v = String(body.record?.[k] ?? "").trim().slice(0, 3000); if (v) rec[k] = v; }
-    if (rec.rp && !/^https:\/\//i.test(rec.rp)) delete rec.rp; // report must be a normal https link
+    // Reports: one per line, "name | link"; keep only lines whose link is a normal https link
+    if (rec.rp) {
+      rec.rp = rec.rp.split("\n").filter((line) => /^https:\/\//i.test(line.slice(line.lastIndexOf("|") + 1).trim())).join("\n");
+      if (!rec.rp) delete rec.rp;
+    }
     rec.updated = new Date().toISOString();
     const id = isId(body.id) ? body.id : newId(); // same ID = edit the existing record
     await redis("SET", "patient:" + id, JSON.stringify(rec));
