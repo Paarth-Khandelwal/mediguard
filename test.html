@@ -88,7 +88,15 @@ function setField(b,f,id,v){f(id).value=v;f(id).dispatchEvent(new Event("input")
   {const {b,link}=await cardFor((d,f)=>{d.querySelector('[data-p="1"]').click();f("pid").value="Ab3dE5gH7k";setField(d,f,"more","x".repeat(500))});
    check("Record ID is in the tag link",link.includes("id=Ab3dE5gH7k"),true);
    check("too long + Record ID still fits",b("metertext").textContent.includes("details load from the online record"),true);
-   check("Write to tag allowed with Record ID",b("nfcwrite").disabled,false);}
+   check("Write to tag allowed with Record ID",b("nfcwrite").disabled,false);
+   check("saved patient: tag link has basics but no details",link.includes("al=Sulfa")&&!/[#&](r|h|s|d|x)=/.test(link),true);}
+  // 7b. Saved patient: the tag link is much shorter than the full one
+  {const full=(await cardFor(d=>d.querySelector('[data-p="0"]').click())).link;
+   const {link}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();f("pid").value="Ab3dE5gH7k";setField(d,f,"name","Ravi Kumar")});
+   check("saved patient's tag link is at least 150 characters shorter",full.length-link.length>=150,true);}
+  // 7c. Doctor's name box drops digits (phone numbers belong in the phone box)
+  {const {b}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();setField(d,f,"doctor","Dr. Rao +91 80 2345")});
+   check("doctor's name has no digits",b("doctor").value,"Dr. Rao   ");}
   // 8. Card with a Record ID but no reachable database: still shows the band's details
   {C.src="t.html?r=off#n=Offline+Test&al=Latex&id=Ab3dE5gH7k";await loaded(C);
    await new Promise(r=>setTimeout(r,7000)); // give the online check time to fail

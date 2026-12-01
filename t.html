@@ -62,7 +62,7 @@ function reportList(rp){
 const show=(id,val)=>{el(id).textContent=val;const w=el(id+"Wrap");if(w)w.hidden=!val};
 // Draws one patient. p uses the same short names as LINK_KEYS in index.html (test.html checks they match).
 function draw(p){
-  el("n").textContent=p.n||"No details on this link";if(p.n)document.title="MEDIGUARD · "+p.n;
+  el("n").textContent=p.n||(p.id?"Loading patient…":"No details on this link");if(p.n)document.title="MEDIGUARD · "+p.n;
   el("b").textContent=p.b||"-";
   show("a",p.a?"Age "+p.a:"");
   el("al").textContent=p.al||"None known";
@@ -97,7 +97,11 @@ if(/^[A-Za-z0-9]{10}$/.test(id||"")){
   fetch(API+"patient?id="+id,{signal:stop.signal})
     .then(r=>r.ok?r.json():Promise.reject())
     .then(p=>{draw(p);el("status").textContent="Latest details from the online record (saved "+(p.updated||"").slice(0,10)+")."})
-    .catch(()=>{el("status").textContent="Offline: showing the details stored on the band. They may be older than the online record."});
+    .catch(()=>{
+      if(!q.get("n"))el("n").textContent="Needs internet"; // a share link with only the Record ID has nothing to show offline
+      el("status").textContent=q.get("n")?"Offline: showing the details stored on the band. They may be older than the online record."
+        :"This link only holds a Record ID. Connect to the internet to see the patient.";
+    });
 }
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 }
