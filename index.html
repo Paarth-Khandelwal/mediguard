@@ -195,6 +195,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <section class="out">
       <h2>Text to write on the tag</h2>
       <pre id="tagtext"></pre>
+      <p class="linkline" id="profline" style="color:var(--ink)"></p>
       <p class="linkline" id="linkline"></p>
       <div class="btns"><button class="primary" id="copy" type="button">Copy tag text</button><button id="copylink" type="button">Copy link</button></div>
       <div class="copied" id="copied" aria-live="polite"></div>
@@ -303,6 +304,7 @@ function render(){
   const t=tagText(d);el("tagtext").textContent=t;
   const url=checkUrl(d.url), link=cardLink(d,url);
   el("pMore").hidden=!url;
+  el("profline").textContent=url?"Full profile (online): "+url:"No full profile linked yet. Add one under \"Detailed profile page\" above.";
   el("linkline").textContent="Link record (written first): "+link;
   el("pMore").href=url||"#";
   el("pToast").textContent="NFC tag tapped · opens MEDIGUARD";
