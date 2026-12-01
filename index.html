@@ -74,6 +74,9 @@ h2{font-size:22px;line-height:1.15;margin:0 0 12px}
 .out{display:grid;gap:10px}
 .copied{color:var(--ok);font-weight:700;font-size:14px;min-height:1.2em}
 button:disabled{opacity:.45;cursor:not-allowed}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.plist li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.plist small{color:var(--mute)}
 .nfc{border:1.5px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px}
 .nfc h3{margin:0;font-size:17px}
 .nfc p{margin:0;font-size:14px;color:var(--mute)}
@@ -167,10 +170,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
         <div><label for="more">Anything else a doctor should know</label><textarea id="more" maxlength="600" placeholder="e.g. Pregnant (24 weeks), fainting episodes, implants"></textarea></div>
         <div class="nfc">
           <h3>Medical report <small style="font-weight:400;color:var(--mute)">(PDF or photo, opened online)</small></h3>
-          <div class="row">
-            <div><label for="reportfile">Report file <small>(up to 4 MB)</small></label><input id="reportfile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"></div>
-            <div><label for="teampw">Team password</label><input id="teampw" type="password" autocomplete="off"></div>
-          </div>
+          <div><label for="reportfile">Report file <small>(up to 4 MB; uses the team password under "Online record")</small></label><input id="reportfile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"></div>
           <div class="btns"><button class="primary" id="upload" type="button">Upload report</button></div>
           <div class="nfcmsg" id="uploadmsg" aria-live="polite"></div>
           <div><label for="report">Report link <small>(filled in after upload, or paste a Google Drive share link)</small></label><input id="report" inputmode="url" maxlength="300" placeholder="https://…"></div>
@@ -186,7 +186,16 @@ button:disabled{opacity:.45;cursor:not-allowed}
         <button id="copylink2" type="button">Copy detailed link</button>
       </div>
       <div class="copied" id="copied2" aria-live="polite"></div>
-      <p class="note">The details live only inside the link and on the sticker. Nothing is stored on GitHub or any server. Anyone who has the link can read it, so never put Aadhaar, policy or bank numbers in it.</p>
+      <p class="note">Anyone who has the link or taps the band can read it, so never put Aadhaar, policy or bank numbers in it.</p>
+      <div class="nfc">
+        <h3>Online record <small style="font-weight:400;color:var(--mute)">(database, team only)</small></h3>
+        <div><label for="teampw">Team password</label><input id="teampw" type="password" autocomplete="off"></div>
+        <div><label for="pid">Record ID</label><input id="pid" readonly placeholder="Given the first time you save"></div>
+        <div class="btns"><button class="primary" id="dbsave" type="button">Save to database</button><button id="dblist" type="button">Show all patients</button></div>
+        <div class="nfcmsg" id="dbmsg" aria-live="polite"></div>
+        <ul class="plist" id="dblistout"></ul>
+        <p class="note" style="margin:0">Saving again with the same Record ID updates it: a tap (with internet) then shows the new details, with no need to rewrite the band. Details too long for the sticker are fine once saved here.</p>
+      </div>
     </section>
   </div>
 </div>
@@ -234,7 +243,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 // Basics (also written as plain text) and details (only inside the link)
 const tagIds=["name","age","blood","allergies","conditions","meds","ecname","ecphone","notes"];
 const detailIds=["reactions","history","schedule","doctor","hospital","vaccines","insurance","more","report"];
-const ids=[...tagIds,...detailIds];
+const ids=[...tagIds,...detailIds,"pid"]; // pid = the online Record ID
 const el=id=>document.getElementById(id);
 const samples=[
  {name:"Ravi Kumar",age:"19",blood:"B+",allergies:"Penicillin",conditions:"Asthma",meds:"Salbutamol inhaler, 2 puffs when needed",ecname:"Father - Suresh Kumar",ecphone:"+91 98450 12345",notes:"",
@@ -257,7 +266,7 @@ function tagBytes(text,url){
 const SITE="https://paarth-khandelwal.github.io/mediguard/";
 // Short names used in the link (they save tag bytes). t.html reads the same names; test.html checks both match.
 const LINK_KEYS={n:"name",a:"age",b:"blood",al:"allergies",c:"conditions",m:"meds",no:"notes",en:"ecname",ep:"ecphone",
-  r:"reactions",h:"history",s:"schedule",d:"doctor",ho:"hospital",v:"vaccines",i:"insurance",x:"more",rp:"report"};
+  r:"reactions",h:"history",s:"schedule",d:"doctor",ho:"hospital",v:"vaccines",i:"insurance",x:"more",rp:"report",id:"pid"};
 // The detailed link: t.html with every field after "#". The part after "#" never leaves the phone, so no server sees it.
 function cardLink(d){
   const q=new URLSearchParams();
@@ -285,11 +294,18 @@ function tagText(d){
   if(d.ecname||d.ecphone)L.push("Emergency: "+[d.ecname,d.ecphone].filter(Boolean).join(" - "));
   return L.join("\n");
 }
-// What gets written: the link always, the plain-text backup only when both fit
+// What gets written: the link always, the plain-text backup only when both fit.
+// If everything is too long but the patient has an online record, the band keeps the basics + Record ID
+// and the details load from the database when online.
 function tagRecords(d){
-  const link=cardLink(d), text=tagText(d);
+  const text=tagText(d);
+  let link=cardLink(d), detailsOnline=false;
+  if(tagBytes("",link)>TAG216&&d.pid){
+    const basics={pid:d.pid};tagIds.forEach(i=>basics[i]=d[i]);
+    link=cardLink(basics);detailsOnline=true;
+  }
   const withText=tagBytes(text,link)<=TAG216;
-  return {link,text,withText,bytes:withText?tagBytes(text,link):tagBytes("",link)};
+  return {link,text,withText,detailsOnline,bytes:withText?tagBytes(text,link):tagBytes("",link)};
 }
 function render(){
   if(/\D/.test(el("age").value))el("age").value=el("age").value.replace(/\D/g,""); // age: digits only, also when pasted
@@ -316,7 +332,8 @@ function render(){
   el("barfill").style.background=over?"var(--red)":"var(--ok)";
   el("metertext").innerHTML="";
   const b=document.createElement("b");b.textContent=n+" / "+TAG216+" bytes"+(r.withText?" (link + text backup)":" (link only)");if(over)b.className="over";
-  el("metertext").append(b,document.createTextNode(over?" · too long for the tag: shorten the details":" · fits NTAG216"));
+  el("metertext").append(b,document.createTextNode(over?" · too long for the tag: shorten the details, or Save to database first"
+    :r.detailsOnline?" · fits: basics on the band, details load from the online record":" · fits NTAG216"));
   el("nfcwrite").disabled=over;el("openlink").disabled=false;
   try{sessionStorage.setItem("mediguard-draft",JSON.stringify(d))}catch(e){} // cleared when the tab closes, so the next phone user can't see it
 }
@@ -336,7 +353,8 @@ el("copylink2").addEventListener("click",()=>copy(cardLink(data()),"copied2","De
 el("openlink").addEventListener("click",()=>window.open(cardLink(data()),"_blank","noopener"));
 
 /* ---------- Medical report: upload to Vercel Blob (api/upload.js), then its link goes inside the detailed link ---------- */
-const UPLOAD_API="https://mediguard-vercel.vercel.app/api/upload"; // set after the Vercel project is created
+const API="https://mediguard-inky.vercel.app/api/"; // our Vercel functions (report upload + patient records)
+const UPLOAD_API=API+"upload";
 function uploadSay(msg,kind){el("uploadmsg").textContent=msg;el("uploadmsg").className="nfcmsg "+(kind||"")}
 el("upload").addEventListener("click",async()=>{
   const f=el("reportfile").files[0];
@@ -353,6 +371,55 @@ el("upload").addEventListener("click",async()=>{
     uploadSay("Uploaded. The report link is now inside the detailed link.","good");
   }catch(e){uploadSay("Upload failed: "+e.message,"bad")}
   el("upload").disabled=false;
+});
+
+/* ---------- Online record: save, load and list patients in the database (api/patient.js) ---------- */
+function dbSay(msg,kind){el("dbmsg").textContent=msg;el("dbmsg").className="nfcmsg "+(kind||"")}
+// Form fields <-> a record with the short names (n, al, ...) used by the link, the card and the database
+function toRecord(d){const rec={};for(const [k,id] of Object.entries(LINK_KEYS))if(id!=="pid"&&d[id])rec[k]=d[id];return rec}
+function fromRecord(rec,pid){const d={pid};for(const [k,id] of Object.entries(LINK_KEYS))if(id!=="pid")d[id]=rec[k]||"";return d}
+async function dbPost(body){
+  if(!el("teampw").value)throw new Error("type the team password first");
+  // text/plain keeps it a "simple" request (no extra preflight); the server reads the JSON inside
+  const res=await fetch(API+"patient",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({...body,password:el("teampw").value})});
+  const j=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(j.error||("server said "+res.status));
+  return j;
+}
+async function dbLoad(pid){
+  dbSay("Loading the newest online record…","wait");
+  try{
+    const res=await fetch(API+"patient?id="+encodeURIComponent(pid));
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(j.error||("server said "+res.status));
+    fill(fromRecord(j,pid));
+    dbSay("Loaded "+(j.n||"the record")+" (last saved "+(j.updated||"").slice(0,16).replace("T"," ")+").","good");
+  }catch(e){dbSay("Couldn't load the online record: "+e.message,"bad")}
+}
+el("dbsave").addEventListener("click",async()=>{
+  const d=data(), isNew=!d.pid;
+  if(!d.name){dbSay("Type the patient's name first.","bad");return}
+  dbSay("Saving…","wait");el("dbsave").disabled=true;
+  try{
+    const j=await dbPost({action:"save",id:d.pid,record:toRecord(d)});
+    el("pid").value=j.id;render();
+    dbSay(isNew?"Saved as a new record ("+j.id+"). Now write the tag, so the band carries this Record ID."
+               :"Updated. A tap with internet now shows these details; no need to rewrite the band unless the basics changed.","good");
+  }catch(e){dbSay("Save failed: "+e.message,"bad")}
+  el("dbsave").disabled=false;
+});
+el("dblist").addEventListener("click",async()=>{
+  dbSay("Loading the patient list…","wait");el("dblistout").innerHTML="";
+  try{
+    const {patients}=await dbPost({action:"list"});
+    dbSay(patients.length+" patient(s) in the database.","good");
+    for(const p of patients){
+      const li=document.createElement("li"),who=document.createElement("span"),when=document.createElement("small"),btn=document.createElement("button");
+      who.textContent=p.name;when.textContent=" "+p.updated.slice(0,10);who.append(when); // textContent: names can't inject code
+      btn.type="button";btn.textContent="Edit";btn.addEventListener("click",()=>dbLoad(p.id));
+      li.append(who,btn);el("dblistout").append(li);
+    }
+  }catch(e){dbSay("Couldn't load the list: "+e.message,"bad")}
 });
 
 /* ---------- Reading the tag text back into fields (the reverse of tagText, for old text-only tags) ---------- */
@@ -417,6 +484,7 @@ async function nfcRead(){
     if(!d){nfcSay(text||u?"This tag is not a MEDIGUARD ID: "+(text||u).slice(0,80):"That tag is empty.","bad");return}
     fill(d);
     nfcSay("Tag read. The form and phone preview now show what is on it"+(d.name?" ("+d.name+")":"")+".","good");
+    if(d.pid)dbLoad(d.pid); // has an online record: load its newest version for editing
   };
   reader.onreadingerror=()=>nfcSay("Couldn't read that tag. Hold it still and try again.","bad");
   try{await reader.scan({signal:ctl.signal})} // resolves once scanning has started

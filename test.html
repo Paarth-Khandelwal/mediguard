@@ -73,7 +73,18 @@ function setField(b,f,id,v){f(id).value=v;f(id).dispatchEvent(new Event("input")
    check("report button is shown",c("report").hidden,false);}
   {C.src="t.html?r=js#n=X&rp=javascript%3Aalert(1)";await loaded(C);
    check("javascript: report link is ignored",C.contentDocument.getElementById("report").hidden,true);}
-  // 7. Too much text: the tag must refuse to write
+  // 7. Record ID: travels in the link; with an ID, over-long details still fit (basics on the band, rest online)
+  {const {b,link}=await cardFor((d,f)=>{d.querySelector('[data-p="1"]').click();f("pid").value="Ab3dE5gH7k";setField(d,f,"more","x".repeat(500))});
+   check("Record ID is in the tag link",link.includes("id=Ab3dE5gH7k"),true);
+   check("too long + Record ID still fits",b("metertext").textContent.includes("details load from the online record"),true);
+   check("Write to tag allowed with Record ID",b("nfcwrite").disabled,false);}
+  // 8. Card with a Record ID but no reachable database: still shows the band's details
+  {C.src="t.html?r=off#n=Offline+Test&al=Latex&id=Ab3dE5gH7k";await loaded(C);
+   await new Promise(r=>setTimeout(r,7000)); // give the online check time to fail
+   const c=C.contentDocument.getElementById.bind(C.contentDocument);
+   check("offline card keeps the band's allergies",c("al").textContent,"Latex");
+   check("offline card says it may be older",c("status").textContent.startsWith("Offline"),true);}
+  // 9. Too much text and no Record ID: the tag must refuse to write
   {const {b}=await cardFor((d,f)=>{d.querySelector('[data-p="1"]').click();setField(d,f,"more","x".repeat(500))});
    check("over-long details are flagged",b("metertext").textContent.includes("too long"),true);
    check("Write to tag is blocked when too long",b("nfcwrite").disabled,true);}
