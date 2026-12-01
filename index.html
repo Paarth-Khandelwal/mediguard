@@ -305,20 +305,23 @@ function tagText(d){
   return L.join("\n");
 }
 // What gets written: the link always, the plain-text backup only when both fit.
-// If everything is too long but the patient has an online record, the band keeps the basics + Record ID
-// and the details load from the database when online.
+// Saved patients (with a Record ID) get a SHORT link: only the basics + the ID. The basics still work offline,
+// and the details load from the database when online. Unsaved patients carry everything in the link.
 function tagRecords(d){
   const text=tagText(d);
   let link=cardLink(d), detailsOnline=false;
-  if(tagBytes("",link)>TAG216&&d.pid){
+  if(d.pid){
     const basics={pid:d.pid};tagIds.forEach(i=>basics[i]=d[i]);
     link=cardLink(basics);detailsOnline=true;
   }
   const withText=tagBytes(text,link)<=TAG216;
   return {link,text,withText,detailsOnline,bytes:withText?tagBytes(text,link):tagBytes("",link)};
 }
+// The link to share or open: saved patients just need their ID (everything loads online)
+const shareLink=d=>d.pid?SITE+"t.html#id="+d.pid:cardLink(d);
 function render(){
   if(/\D/.test(el("age").value))el("age").value=el("age").value.replace(/\D/g,""); // age: digits only, also when pasted
+  if(/[\d+]/.test(el("doctor").value))el("doctor").value=el("doctor").value.replace(/[\d+]/g,""); // doctor's name: no phone digits (they go in the phone box)
   for(const [hidden,[cc,num]] of Object.entries(PHONES)){
     const v=el(num).value;if(/[^\d ]/.test(v))el(num).value=v.replace(/[^\d ]/g,""); // phone: digits and spaces only
     const n=el(num).value.trim();el(hidden).value=n?el(cc).value+" "+n:"";
@@ -339,7 +342,7 @@ function render(){
   el("tagtext").textContent=r.text;
   el("tagtext").style.opacity=r.withText?1:.45;el("textnote").hidden=r.withText;
   el("linkline").textContent=r.link;
-  el("pMore").href=r.link;el("pMore").hidden=!detailIds.some(i=>d[i]);
+  el("pMore").href=shareLink(d);el("pMore").hidden=!detailIds.some(i=>d[i]);
   el("pToast").textContent="NFC tag tapped · opens MEDIGUARD";
   const n=r.bytes, over=n>TAG216;
   el("barfill").style.width=Math.min(100,n/TAG216*100)+"%";
@@ -347,7 +350,7 @@ function render(){
   el("metertext").innerHTML="";
   const b=document.createElement("b");b.textContent=n+" / "+TAG216+" bytes"+(r.withText?" (link + text backup)":" (link only)");if(over)b.className="over";
   el("metertext").append(b,document.createTextNode(over?" · too long for the tag: shorten the details, or Save to database first"
-    :r.detailsOnline?" · fits: basics on the band, details load from the online record":" · fits NTAG216"));
+    :r.detailsOnline?" · short link: basics on the band, details load from the online record":" · fits NTAG216 · Save to database for a shorter link"));
   el("nfcwrite").disabled=over;el("openlink").disabled=false;
   try{sessionStorage.setItem("mediguard-draft",JSON.stringify(d))}catch(e){} // cleared when the tab closes, so the next phone user can't see it
 }
@@ -372,8 +375,8 @@ async function copy(text,msgId,okMsg){
 }
 el("copy").addEventListener("click",()=>copy(tagText(data()),"copied","Text copied. In NFC Tools add it as the SECOND record: Text."));
 el("copylink").addEventListener("click",()=>copy(cardLink(data()),"copied","Link copied. In NFC Tools add it as the FIRST record: URL / URI."));
-el("copylink2").addEventListener("click",()=>copy(cardLink(data()),"copied2","Detailed link copied. Paste it anywhere to share or open it."));
-el("openlink").addEventListener("click",()=>window.open(cardLink(data()),"_blank","noopener"));
+el("copylink2").addEventListener("click",()=>copy(shareLink(data()),"copied2","Detailed link copied. Paste it anywhere to share or open it."));
+el("openlink").addEventListener("click",()=>window.open(shareLink(data()),"_blank","noopener"));
 
 /* ---------- Medical report: upload to Vercel Blob (api/upload.js), then its link goes inside the detailed link ---------- */
 const API="https://mediguard-inky.vercel.app/api/"; // our Vercel functions (report upload + patient records)
