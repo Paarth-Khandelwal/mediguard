@@ -66,7 +66,14 @@ function setField(b,f,id,v){f(id).value=v;f(id).dispatchEvent(new Event("input")
   // 5. A new patient after Clear form: no details left over from the sample
   {const {c}=await cardFor((d,f)=>{d.getElementById("clear").click();setField(d,f,"name","Anu Rao")});
    check("new patient has no leftover details",c("moreWrap").hidden&&c("rWrap").hidden,true);}
-  // 6. Too much text: the tag must refuse to write
+  // 6. Report link: an https link shows the "Open medical report" button; anything else is ignored
+  {const url="https://abc123.public.blob.vercel-storage.com/reports/report-x7Yz.pdf";
+   const {c}=await cardFor((d,f)=>{d.getElementById("clear").click();setField(d,f,"name","Anu Rao");setField(d,f,"report",url)});
+   check("report link reaches the card",c("report").getAttribute("href"),url);
+   check("report button is shown",c("report").hidden,false);}
+  {C.src="t.html?r=js#n=X&rp=javascript%3Aalert(1)";await loaded(C);
+   check("javascript: report link is ignored",C.contentDocument.getElementById("report").hidden,true);}
+  // 7. Too much text: the tag must refuse to write
   {const {b}=await cardFor((d,f)=>{d.querySelector('[data-p="1"]').click();setField(d,f,"more","x".repeat(500))});
    check("over-long details are flagged",b("metertext").textContent.includes("too long"),true);
    check("Write to tag is blocked when too long",b("nfcwrite").disabled,true);}

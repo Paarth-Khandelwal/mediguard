@@ -1,0 +1,9 @@
+{
+  "name": "mediguard",
+  "private": true,
+  "type": "module",
+  "description": "Only used by Vercel for api/upload.js. The website itself needs no build step.",
+  "dependencies": {
+    "@vercel/blob": "latest"
+  }
+}
