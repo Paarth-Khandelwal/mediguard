@@ -51,7 +51,17 @@ function setField(b,f,id,v){f(id).value=v;f(id).dispatchEvent(new Event("input")
   {const tricky="Peanuts & shellfish #1 = severe + मूंगफली";
    const {c}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();setField(d,f,"allergies",tricky)});
    check("special characters in allergies",c("al").textContent,tricky);}
-  // 4. A profile on another website must be ignored (no redirect to strangers)
+  // 4. Age takes digits only, even when letters are typed or pasted
+  {const {b,c}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();setField(d,f,"age","2a5 yrs")});
+   check("age keeps digits only",b("age").value,"25");
+   check("card shows the clean age",c("a").textContent,"Age 25");}
+  // 5. A sample's profile link left on a new patient must be flagged (it would show the wrong person)
+  {const {b}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();setField(d,f,"name","Anu Rao")});
+   check("leftover link from another patient is flagged",b("urlmsg").textContent.includes("different patient"),true);}
+  // 6. The sample's own link is not flagged
+  {const {b}=await cardFor(d=>d.querySelector('[data-p="0"]').click());
+   check("patient's own link is accepted",b("urlmsg").textContent.includes("different patient"),false);}
+  // 7. A profile on another website must be ignored (no redirect to strangers)
   {C.src="t.html?r=x#n=Test&p=https%3A%2F%2Fexample.com%2Fx.html";await loaded(C);
    check("other-site profile is ignored",C.contentDocument.getElementById("more").hidden,true);}
   document.getElementById("sum").innerHTML=fails?`<b class="bad">${fails} test(s) FAILED</b>`:`<b class="ok">All tests passed</b>`;

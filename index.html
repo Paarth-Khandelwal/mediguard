@@ -250,13 +250,25 @@ function tagBytes(text,url){
   if(url){const p=URL_PREFIXES.find(p=>url.startsWith(p))||"";msg+=recordBytes(1+enc.encode(url.slice(p.length)).length)}
   return (msg<255?2:4)+msg+1; // the tag wraps the message in a TLV block plus an end byte
 }
+const slug=n=>(n||"patient").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"patient";
+const fileOf=u=>u.split(/[?#]/)[0].split("/").pop()||"";
+const online={}; // profile link -> true (uploaded) / false (not found yet); filled in by checkOnline
+function checkOnline(u){
+  if(!u||u in online)return;
+  online[u]=undefined; // asking now
+  fetch(u,{method:"HEAD",cache:"no-store"}).then(r=>{online[u]=r.ok;render()}).catch(()=>{delete online[u]});
+}
 // Returns the link to write, or "" if it is empty or not a web address
-function checkUrl(u){
-  if(!u){el("urlmsg").textContent="Leave empty if you only want the text on the tag.";el("urlmsg").className="hint";return ""}
+function checkUrl(u,name=el("name").value.trim()){
+  const say=(t,bad)=>{el("urlmsg").textContent=t;el("urlmsg").className=bad?"hint bad":"hint"};
+  if(!u){say("Empty: tap Download profile page below and the link is filled in for you.");return ""}
   let ok=false;try{ok=/^https?:$/.test(new URL(u).protocol)}catch(e){}
-  if(!ok){el("urlmsg").textContent="This isn't a web address, so it won't be written. Start it with https://";el("urlmsg").className="hint bad";return ""}
-  if(u.startsWith("http:")){el("urlmsg").textContent="Use https:// if you can. Some phones warn about http:// links.";el("urlmsg").className="hint bad";return u}
-  el("urlmsg").textContent="With internet, tapping the band opens this page.";el("urlmsg").className="hint";return u;
+  if(!ok){say("This isn't a web address, so it won't be written. Start it with https://",true);return ""}
+  // A link left over from another patient (e.g. a sample) would show the wrong person's history
+  if(name&&!fileOf(u).startsWith(slug(name)+"-")){say("⚠ This link is for a different patient (it doesn't match \""+name+"\"). Clear it, then tap Download profile page.",true);return u}
+  checkOnline(u);
+  if(online[u]===false){say("⚠ Not online yet. Upload "+fileOf(u)+" to GitHub. Until then a tap shows only the basics.",true);return u}
+  say(online[u]?"✓ Online. With internet, tapping the band opens this page.":"With internet, tapping the band opens this page.");return u;
 }
 // Fixed address, so a tag written from a laptop or localhost still works on every phone
 const SITE="https://paarth-khandelwal.github.io/mediguard/";
@@ -289,6 +301,7 @@ function tagText(d){
   return L.join("\n");
 }
 function render(){
+  if(/\D/.test(el("age").value))el("age").value=el("age").value.replace(/\D/g,""); // age: digits only, also when pasted
   const d=data();
   el("pName").textContent=d.name||"Patient name";
   el("pBlood").textContent=d.blood||"-";
@@ -386,11 +399,10 @@ ${row("Other information",d.more)}
 // File name: from the link if one is set, otherwise the patient's name plus 8 random hex letters
 // (stops two patients clashing; it does NOT hide the file on a public repository)
 function profileFileName(d){
-  const last=(d.url.split(/[?#]/)[0].split("/").pop()||"");
-  if(/\.html?$/i.test(last))return last;
-  const slug=(d.name||"patient").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"patient";
+  const last=fileOf(d.url);
+  if(/\.html?$/i.test(last)&&last.startsWith(slug(d.name)+"-"))return last; // keep this patient's existing name
   const rand=[...crypto.getRandomValues(new Uint8Array(4))].map(b=>b.toString(16).padStart(2,"0")).join("");
-  return slug+"-"+rand+".html";
+  return slug(d.name)+"-"+rand+".html";
 }
 el("pagePreview").addEventListener("click",()=>{
   const href=URL.createObjectURL(new Blob([profileHTML(data())],{type:"text/html"}));
@@ -401,7 +413,8 @@ el("pageSave").addEventListener("click",()=>{
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([profileHTML(d)],{type:"text/html"}));
   a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-  el("pagemsg").textContent=d.url?("Saved "+file+". Upload it so it is at "+d.url):("Saved "+file+". Upload it, then paste its address into the link field: "+SITE+file);
+  el("url").value=SITE+file;render(); // the detailed link is filled in for you
+  el("pagemsg").textContent="Saved "+file+" and filled in its link. Last step: upload "+file+" to your GitHub repository (or send it to Claude). Then write the tag.";
 });
 
 /* ---------- Reading the tag text back into fields (the reverse of tagText) ---------- */
