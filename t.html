@@ -42,7 +42,7 @@ h2{font-size:18px;margin:22px 2px 10px}
     <div class="kv" id="ecWrap" hidden><span>Emergency contact</span><b id="ec"></b></div>
   </div>
   <a class="btn call" id="call" hidden></a>
-  <a class="btn report" id="report" target="_blank" rel="noopener" hidden>Open medical report (needs internet)</a>
+  <div id="reportsWrap" hidden><h2>Test results and scans <small style="font-weight:400;color:#5b6470">(need internet)</small></h2><div id="reports"></div></div>
   <div id="moreWrap" hidden><h2>More details</h2><div class="sec" id="more"></div></div>
   <p class="status" id="status">Stored on the band itself. Works without internet.</p>
 </main>
@@ -50,8 +50,15 @@ h2{font-size:18px;margin:22px 2px 10px}
 {
 const el=id=>document.getElementById(id);
 const API="https://mediguard-inky.vercel.app/api/"; // same as in index.html
-const DETAILS=[["s","Full medicine schedule"],["h","Past surgeries and hospital stays"],["d","Family doctor"],
+const DETAILS=[["s","Full medicine schedule"],["h","Past surgeries and hospital stays"],["d","Family doctor"],["dp","Family doctor's phone"],
   ["ho","Preferred hospital"],["v","Vaccinations"],["i","Insurance company"],["x","Other information"]];
+// Reports: one per line, "name | link". Only https links, so a fake tag can't slip in a "javascript:" link.
+function reportList(rp){
+  return (rp||"").split("\n").map(line=>{
+    const i=line.lastIndexOf("|"), url=(i<0?line:line.slice(i+1)).trim(), name=i<0?"":line.slice(0,i).trim();
+    return /^https:\/\//i.test(url)?{name:name||"Medical report",url}:null;
+  }).filter(Boolean);
+}
 const show=(id,val)=>{el(id).textContent=val;const w=el(id+"Wrap");if(w)w.hidden=!val};
 // Draws one patient. p uses the same short names as LINK_KEYS in index.html (test.html checks they match).
 function draw(p){
@@ -63,13 +70,18 @@ function draw(p){
   const ep=p.ep||"", tel=ep.replace(/[^\d+]/g,"");
   show("ec",[p.en,ep].filter(Boolean).join(" · "));
   el("call").hidden=!tel;if(tel){el("call").href="tel:"+tel;el("call").textContent="Call "+ep}
-  // Medical report: https links only, so a fake tag can't slip in a "javascript:" link
-  const ok=/^https:\/\//i.test(p.rp||"");el("report").hidden=!ok;if(ok)el("report").href=p.rp;
+  el("reports").textContent="";
+  for(const r of reportList(p.rp)){
+    const a=document.createElement("a");a.className="btn report";a.target="_blank";a.rel="noopener";
+    a.href=r.url;a.textContent="Open: "+r.name;el("reports").append(a);
+  }
+  el("reportsWrap").hidden=!el("reports").children.length;
   el("more").textContent="";
   for(const [k,label] of DETAILS){
     if(!p[k])continue;
     const row=document.createElement("div"),s=document.createElement("span"),b=document.createElement("b");
     row.className="kv";row.id="d-"+k;s.textContent=label;b.textContent=p[k]; // textContent: a tag can't inject code
+    if(k==="dp"){const tel=p[k].replace(/[^\d+]/g,"");if(tel){const a=document.createElement("a");a.href="tel:"+tel;a.textContent=p[k];b.textContent="";b.append(a)}}
     row.append(s,b);el("more").append(row);
   }
   el("moreWrap").hidden=!el("more").children.length;
