@@ -19,7 +19,7 @@ const check=(name,got,want)=>{const ok=got===want;if(!ok)fails++;
 const loaded=f=>new Promise(r=>f.addEventListener("load",r,{once:true}));
 const B=document.getElementById("builder"), C=document.getElementById("card");
 // Card page id for each detail field (see t.html)
-const DETAIL_ROWS={schedule:"d-s",history:"d-h",doctor:"d-d",hospital:"d-ho",vaccines:"d-v",insurance:"d-i",more:"d-x"};
+const DETAIL_ROWS={schedule:"d-s",history:"d-h",doctor:"d-d",docphone:"d-dp",hospital:"d-ho",vaccines:"d-v",insurance:"d-i",more:"d-x"};
 
 async function cardFor(fill){
   const b=B.contentDocument, f=b.getElementById.bind(b);
@@ -66,13 +66,24 @@ function setField(b,f,id,v){f(id).value=v;f(id).dispatchEvent(new Event("input")
   // 5. A new patient after Clear form: no details left over from the sample
   {const {c}=await cardFor((d,f)=>{d.getElementById("clear").click();setField(d,f,"name","Anu Rao")});
    check("new patient has no leftover details",c("moreWrap").hidden&&c("rWrap").hidden,true);}
-  // 6. Report link: an https link shows the "Open medical report" button; anything else is ignored
-  {const url="https://abc123.public.blob.vercel-storage.com/reports/report-x7Yz.pdf";
-   const {c}=await cardFor((d,f)=>{d.getElementById("clear").click();setField(d,f,"name","Anu Rao");setField(d,f,"report",url)});
-   check("report link reaches the card",c("report").getAttribute("href"),url);
-   check("report button is shown",c("report").hidden,false);}
+  // 6. Reports: several "name | link" lines each get a button; a bare link works; javascript: links are ignored
+  {const x="https://abc123.public.blob.vercel-storage.com/reports/report-x7Yz.jpg", t="https://drive.google.com/file/d/abc/view";
+   const {c}=await cardFor((d,f)=>{d.getElementById("clear").click();setField(d,f,"name","Anu Rao");
+     setField(d,f,"report","Chest X-ray 2025 | "+x+"\n"+t+"\nBad | javascript:alert(1)")});
+   const links=[...c("reports").querySelectorAll("a")];
+   check("2 report buttons (bad link dropped)",links.length,2);
+   check("named report: link",links[0]&&links[0].getAttribute("href"),x);
+   check("named report: button text",links[0]&&links[0].textContent,"Open: Chest X-ray 2025");
+   check("unnamed report gets a default name",links[1]&&links[1].textContent,"Open: Medical report");}
   {C.src="t.html?r=js#n=X&rp=javascript%3Aalert(1)";await loaded(C);
-   check("javascript: report link is ignored",C.contentDocument.getElementById("report").hidden,true);}
+   check("javascript: report link is ignored",C.contentDocument.getElementById("reportsWrap").hidden,true);}
+  // 6b. Phones: country picker + digits only; the doctor's phone is a call link
+  {const {b,c}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();f("eccc").value="+44";setField(d,f,"ecnum","7700 9OO abc 123")});
+   check("emergency phone keeps digits only",b("ecnum").value,"7700 9  123");
+   check("country code joins the number",b("ecphone").value,"+44 7700 9  123");
+   check("card call button uses the country code",c("call").getAttribute("href"),"tel:+44770091 23".replace(/ /g,""));
+   check("sample's +91 shows in the picker",(b("eccc").value="+91",B.contentDocument.querySelector('[data-p="0"]').click(),b("eccc").value),"+91");
+   check("doctor's phone is a call link",c("d-dp").querySelector("a")&&c("d-dp").querySelector("a").getAttribute("href"),"tel:+918023456789");}
   // 7. Record ID: travels in the link; with an ID, over-long details still fit (basics on the band, rest online)
   {const {b,link}=await cardFor((d,f)=>{d.querySelector('[data-p="1"]').click();f("pid").value="Ab3dE5gH7k";setField(d,f,"more","x".repeat(500))});
    check("Record ID is in the tag link",link.includes("id=Ab3dE5gH7k"),true);

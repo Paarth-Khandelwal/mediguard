@@ -74,6 +74,8 @@ h2{font-size:22px;line-height:1.15;margin:0 0 12px}
 .out{display:grid;gap:10px}
 .copied{color:var(--ok);font-weight:700;font-size:14px;min-height:1.2em}
 button:disabled{opacity:.45;cursor:not-allowed}
+.phone-in{display:grid;grid-template-columns:minmax(0,6.2em) minmax(0,1fr);gap:6px}
+.phone-in select{padding-right:4px}
 .plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .plist li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 .plist small{color:var(--mute)}
@@ -116,7 +118,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
         <div><label for="meds">Current medicines</label><textarea id="meds" maxlength="120" placeholder="e.g. Salbutamol inhaler 2 puffs as needed"></textarea></div>
         <div class="row">
           <div><label for="ecname">Emergency contact <small>(name + relation)</small></label><input id="ecname" maxlength="40" placeholder="e.g. Father - Suresh"></div>
-          <div><label for="ecphone">Emergency phone</label><input id="ecphone" inputmode="tel" maxlength="16" placeholder="+91 98XXX XXXXX"></div>
+          <div><label for="ecnum">Emergency phone</label><div class="phone-in"><select id="eccc" aria-label="Emergency phone country code"></select><input id="ecnum" inputmode="numeric" maxlength="14" placeholder="98450 12345"></div><input id="ecphone" type="hidden"></div>
         </div>
         <div><label for="notes">Extra notes <small>(optional)</small></label><input id="notes" maxlength="80" placeholder="e.g. Organ donor, uses insulin pump"></div>
       </form>
@@ -160,21 +162,25 @@ button:disabled{opacity:.45;cursor:not-allowed}
         <div><label for="history">Past surgeries and hospital stays</label><textarea id="history" maxlength="600" placeholder="e.g. 2021 appendix removed, Manipal Hospital"></textarea></div>
         <div><label for="schedule">Full medicine schedule <small>(doses and times)</small></label><textarea id="schedule" maxlength="600" placeholder="e.g. Metformin 500 mg - 8 am and 8 pm after food"></textarea></div>
         <div class="row">
-          <div><label for="doctor">Family doctor <small>(name + phone)</small></label><input id="doctor" maxlength="80" placeholder="e.g. Dr. Rao - +91 80 1234 5678"></div>
-          <div><label for="hospital">Preferred hospital</label><input id="hospital" maxlength="80" placeholder="e.g. Apollo, Bannerghatta Road"></div>
+          <div><label for="doctor">Family doctor's name</label><input id="doctor" maxlength="60" placeholder="e.g. Dr. Anita Rao"></div>
+          <div><label for="docnum">Family doctor's phone</label><div class="phone-in"><select id="doccc" aria-label="Doctor's phone country code"></select><input id="docnum" inputmode="numeric" maxlength="14" placeholder="80 2345 6789"></div><input id="docphone" type="hidden"></div>
         </div>
+        <div><label for="hospital">Preferred hospital</label><input id="hospital" maxlength="80" placeholder="e.g. Apollo, Bannerghatta Road"></div>
         <div class="row">
           <div><label for="vaccines">Vaccinations</label><input id="vaccines" maxlength="120" placeholder="e.g. Tetanus 2023, COVID x3"></div>
           <div><label for="insurance">Insurance company</label><input id="insurance" maxlength="80" placeholder="e.g. Star Health (no policy number)"></div>
         </div>
         <div><label for="more">Anything else a doctor should know</label><textarea id="more" maxlength="600" placeholder="e.g. Pregnant (24 weeks), fainting episodes, implants"></textarea></div>
         <div class="nfc">
-          <h3>Medical report <small style="font-weight:400;color:var(--mute)">(PDF or photo, opened online)</small></h3>
-          <div><label for="reportfile">Report file <small>(up to 4 MB; uses the team password under "Online record")</small></label><input id="reportfile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"></div>
+          <h3>Test results and scans <small style="font-weight:400;color:var(--mute)">(PDF or photo, opened online)</small></h3>
+          <div class="row">
+            <div><label for="reportname">Report name</label><input id="reportname" maxlength="40" placeholder="e.g. Chest X-ray 2025"></div>
+            <div><label for="reportfile">File <small>(up to 4 MB)</small></label><input id="reportfile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"></div>
+          </div>
           <div class="btns"><button class="primary" id="upload" type="button">Upload report</button></div>
           <div class="nfcmsg" id="uploadmsg" aria-live="polite"></div>
-          <div><label for="report">Report link <small>(filled in after upload, or paste a Google Drive share link)</small></label><input id="report" inputmode="url" maxlength="300" placeholder="https://…"></div>
-          <p class="note" style="margin:0">Anyone who taps the band can open this report. Use made-up sample reports for demos.</p>
+          <div><label for="report">Reports <small>(one per line: "name | link". Filled in by Upload; you can also paste a Google Drive link)</small></label><textarea id="report" maxlength="1500" placeholder="Blood test 2025 | https://…"></textarea></div>
+          <p class="note" style="margin:0">Uses the team password under "Online record". Anyone who taps the band can open these reports. Use made-up sample reports for demos.</p>
         </div>
       </div>
     </section>
@@ -242,14 +248,18 @@ button:disabled{opacity:.45;cursor:not-allowed}
 {
 // Basics (also written as plain text) and details (only inside the link)
 const tagIds=["name","age","blood","allergies","conditions","meds","ecname","ecphone","notes"];
-const detailIds=["reactions","history","schedule","doctor","hospital","vaccines","insurance","more","report"];
+const detailIds=["reactions","history","schedule","doctor","docphone","hospital","vaccines","insurance","more","report"];
+// Phone numbers: a country-code picker plus a digits-only box, joined into one hidden field ("+91 98450 12345")
+const PHONES={ecphone:["eccc","ecnum"],docphone:["doccc","docnum"]};
+const COUNTRY_CODES=[["+91","India"],["+1","USA / Canada"],["+44","UK"],["+971","UAE"],["+966","Saudi Arabia"],["+974","Qatar"],
+  ["+965","Kuwait"],["+968","Oman"],["+977","Nepal"],["+880","Bangladesh"],["+94","Sri Lanka"],["+65","Singapore"],["+60","Malaysia"],["+61","Australia"],["+49","Germany"]];
 const ids=[...tagIds,...detailIds,"pid"]; // pid = the online Record ID
 const el=id=>document.getElementById(id);
 const samples=[
  {name:"Ravi Kumar",age:"19",blood:"B+",allergies:"Penicillin",conditions:"Asthma",meds:"Salbutamol inhaler, 2 puffs when needed",ecname:"Father - Suresh Kumar",ecphone:"+91 98450 12345",notes:"",
-  reactions:"Hives and lip swelling (2019), treated with antihistamine",history:"2022: 2 days in hospital, severe asthma attack",schedule:"Budesonide inhaler 1 puff morning and night",doctor:"Dr. Anita Rao - +91 80 2345 6789",hospital:"Any hospital with a nebuliser",vaccines:"Tetanus 2023",insurance:"",more:"Triggered by dust and cold air"},
+  reactions:"Hives and lip swelling (2019), treated with antihistamine",history:"2022: 2 days in hospital, severe asthma attack",schedule:"Budesonide inhaler 1 puff morning and night",doctor:"Dr. Anita Rao",docphone:"+91 80 2345 6789",hospital:"Any hospital with a nebuliser",vaccines:"Tetanus 2023",insurance:"",more:"Triggered by dust and cold air"},
  {name:"Meera Shah",age:"54",blood:"O-",allergies:"Sulfa drugs, peanuts",conditions:"Type 2 diabetes, high BP",meds:"Metformin 500 mg twice daily; Amlodipine 5 mg",ecname:"Son - Arjun Shah",ecphone:"+91 99000 67890",notes:"Carries glucose tablets in bag",
-  reactions:"Sulfa: rash and fever. Peanuts: throat swelling",history:"2018 left knee replacement",schedule:"Metformin 8 am and 8 pm after food; Amlodipine 8 am",doctor:"Dr. K. Iyer - +91 80 4567 1234",hospital:"Sakra Hospital",vaccines:"Flu 2025",insurance:"Star Health",more:"If confused or sweating, check for low sugar first"}
+  reactions:"Sulfa: rash and fever. Peanuts: throat swelling",history:"2018 left knee replacement",schedule:"Metformin 8 am and 8 pm after food; Amlodipine 8 am",doctor:"Dr. K. Iyer",docphone:"+91 80 4567 1234",hospital:"Sakra Hospital",vaccines:"Flu 2025",insurance:"Star Health",more:"If confused or sweating, check for low sugar first"}
 ];
 // NTAG216 stores 888 bytes. We count every byte the tag will hold:
 // the link, the text, and the small NDEF headers wrapped around each record.
@@ -266,7 +276,7 @@ function tagBytes(text,url){
 const SITE="https://paarth-khandelwal.github.io/mediguard/";
 // Short names used in the link (they save tag bytes). t.html reads the same names; test.html checks both match.
 const LINK_KEYS={n:"name",a:"age",b:"blood",al:"allergies",c:"conditions",m:"meds",no:"notes",en:"ecname",ep:"ecphone",
-  r:"reactions",h:"history",s:"schedule",d:"doctor",ho:"hospital",v:"vaccines",i:"insurance",x:"more",rp:"report",id:"pid"};
+  r:"reactions",h:"history",s:"schedule",d:"doctor",ho:"hospital",v:"vaccines",i:"insurance",x:"more",rp:"report",dp:"docphone",id:"pid"};
 // The detailed link: t.html with every field after "#". The part after "#" never leaves the phone, so no server sees it.
 function cardLink(d){
   const q=new URLSearchParams();
@@ -309,6 +319,10 @@ function tagRecords(d){
 }
 function render(){
   if(/\D/.test(el("age").value))el("age").value=el("age").value.replace(/\D/g,""); // age: digits only, also when pasted
+  for(const [hidden,[cc,num]] of Object.entries(PHONES)){
+    const v=el(num).value;if(/[^\d ]/.test(v))el(num).value=v.replace(/[^\d ]/g,""); // phone: digits and spaces only
+    const n=el(num).value.trim();el(hidden).value=n?el(cc).value+" "+n:"";
+  }
   const d=data();
   el("pName").textContent=d.name||"Patient name";
   el("pBlood").textContent=d.blood||"-";
@@ -337,8 +351,17 @@ function render(){
   el("nfcwrite").disabled=over;el("openlink").disabled=false;
   try{sessionStorage.setItem("mediguard-draft",JSON.stringify(d))}catch(e){} // cleared when the tab closes, so the next phone user can't see it
 }
-function fill(d){ids.forEach(i=>el(i).value=d[i]||"");render()}
+// Country-code pickers: India first
+for(const [cc] of Object.values(PHONES))el(cc).append(...COUNTRY_CODES.map(([code,name])=>new Option(code+" "+name,code)));
+// Split a stored "+91 98450 12345" back into the picker and the number box (unknown codes: keep them all in the box)
+function splitPhone(hidden){
+  const [cc,num]=PHONES[hidden], v=el(hidden).value, m=v.match(/^(\+\d{1,4})\s*(.*)$/);
+  if(m&&COUNTRY_CODES.some(([c])=>c===m[1])){el(cc).value=m[1];el(num).value=m[2]}
+  else{el(cc).value="+91";el(num).value=v.replace(/[^\d ]/g,"")}
+}
+function fill(d){ids.forEach(i=>el(i).value=d[i]||"");Object.keys(PHONES).forEach(splitPhone);render()}
 ids.forEach(i=>el(i).addEventListener("input",render));
+for(const [cc,num] of Object.values(PHONES)){el(cc).addEventListener("change",render);el(num).addEventListener("input",render)}
 document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>fill(samples[+b.dataset.p])));
 el("clear").addEventListener("click",()=>fill({}));
 el("f").addEventListener("submit",e=>e.preventDefault());
@@ -367,7 +390,10 @@ el("upload").addEventListener("click",async()=>{
     const res=await fetch(UPLOAD_API,{method:"POST",body:form});
     const j=await res.json().catch(()=>({}));
     if(!res.ok||!j.url)throw new Error(j.error||("server said "+res.status));
-    el("report").value=j.url;render();
+    // Add a line "name | link" to the list of reports
+    const name=(el("reportname").value.trim()||f.name.replace(/\.[^.]+$/,"")).replace(/\|/g,"-");
+    el("report").value=(el("report").value.trim()?el("report").value.trim()+"\n":"")+name+" | "+j.url;
+    el("reportname").value="";el("reportfile").value="";render();
     uploadSay("Uploaded. The report link is now inside the detailed link.","good");
   }catch(e){uploadSay("Upload failed: "+e.message,"bad")}
   el("upload").disabled=false;
