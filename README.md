@@ -8,23 +8,23 @@ Team: Paarth Khandelwal, Pranav B, Prakhya.
 A patient wears a band or card with an NTAG216 NFC sticker. Anyone who taps it with a phone sees
 the patient's name, blood group, **allergies**, conditions, medicines and emergency contact.
 
-## How a tap works
+## How it works
 
-1. The sticker's first record is a link to `t.html`. The patient's basics are packed into the link itself (after `#`).
-2. **Offline:** the card shows the basics straight from the link. This needs the phone to have opened MEDIGUARD once before.
-3. **Online:** the card checks the patient's full profile page and switches to it (allergy reactions, medicine schedule, past hospital stays, doctor, vaccinations).
-4. The sticker's second record is the same basics as plain text, a backup for NFC reader apps.
+1. Type a patient into the builder on **any laptop or phone**. The **detailed link** is ready at once: open it, copy it, or write it to a sticker. Nothing to download or upload.
+2. Everything (basics, allergy reaction, medicine schedule, hospital stays, doctor, vaccinations) is packed into the link itself, after `#`. That part never leaves the phone, so **no patient data is stored on GitHub or any server**.
+3. The sticker's first record is that link. A tap opens `t.html`, which shows the full card, **even offline** on a phone that has opened MEDIGUARD once before.
+4. If there is room, the sticker's second record holds the basics as plain text, a backup for NFC reader apps.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `index.html` | Tag Builder: type a patient's details, write or read the sticker (Chrome on Android), make the profile page |
-| `t.html` | The card a tapped band opens |
+| `index.html` | Tag Builder: type a patient's details, get the detailed link, write or read the sticker (Chrome on Android) |
+| `t.html` | The card a tapped band (or the detailed link) opens |
 | `sw.js` | Saves the app on the phone so the card opens with no internet |
 | `manifest.json`, `icon-*.png` | Lets the site be installed on the home screen like an app |
-| `ravi-kumar-sample.html`, `meera-shah-sample.html` | Detailed profile pages for the two made-up sample patients |
 | `test.html` | Open it to check every field reaches the tapped card (should say "All tests passed") |
+| `ravi-kumar-sample.html`, `meera-shah-sample.html` | Old separate profile pages, no longer used |
 
 Plain HTML, CSS and JavaScript. No build step, no libraries.
 
@@ -36,11 +36,11 @@ Plain HTML, CSS and JavaScript. No build step, no libraries.
 
 ## Privacy
 
-This repository is **public**: anyone can see every file in it.
-**Use made-up patients only.** Real patients would need private hosting.
+Patient details are never stored in this repository: they live only in the link and on the sticker.
+Anyone who has a patient's link (or taps their band) can read it, so never put Aadhaar, policy or bank numbers in it.
 
 ## Limits
 
-- A phone that has never opened MEDIGUARD and has no internet can't open the card. Only an NFC reader app shows the backup text.
-- The whole tag (link + text) must fit in 888 bytes. The builder's byte meter shows this.
+- A phone that has never opened MEDIGUARD and has no internet can't open the card. Only an NFC reader app shows the link or the backup text.
+- Everything must fit in the sticker's 888 bytes, about 500–600 letters of details after the basics. The builder's byte meter shows what is left and blocks writing when it's too long.
 - After an upload, GitHub can take up to about 10 minutes to serve the new version.
