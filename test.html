@@ -18,52 +18,58 @@ const check=(name,got,want)=>{const ok=got===want;if(!ok)fails++;
   li.textContent=(ok?"PASS ":"FAIL ")+name+(ok?"":` — got "${got}", expected "${want}"`);out.append(li)};
 const loaded=f=>new Promise(r=>f.addEventListener("load",r,{once:true}));
 const B=document.getElementById("builder"), C=document.getElementById("card");
+// Card page id for each detail field (see t.html)
+const DETAIL_ROWS={schedule:"d-s",history:"d-h",doctor:"d-d",hospital:"d-ho",vaccines:"d-v",insurance:"d-i",more:"d-x"};
 
 async function cardFor(fill){
   const b=B.contentDocument, f=b.getElementById.bind(b);
   fill(b,f);
-  const link=f("linkline").textContent.replace(/^[^:]*: /,"");
+  const link=f("linkline").textContent;
   C.src="t.html?r="+Math.random()+link.slice(link.indexOf("#")); // new query each time: a change after "#" alone would not reload the frame
   await loaded(C);
-  return {b:f, c:C.contentDocument.getElementById.bind(C.contentDocument), link};
+  const c=C.contentDocument.getElementById.bind(C.contentDocument);
+  return {b:f, c, link, row:k=>{const r=c(DETAIL_ROWS[k]);return r?r.querySelector("b").textContent:""}};
 }
 function setField(b,f,id,v){f(id).value=v;f(id).dispatchEvent(new Event("input"))}
 
 (async()=>{
   await loaded(B);
-  // 1. Both sample patients: every basic field must arrive unchanged
+  // 1. Both sample patients: every basic and detail field must arrive unchanged, and fit on the tag
   for(const p of ["0","1"]){
-    const {b,c,link}=await cardFor(d=>d.querySelector(`[data-p="${p}"]`).click());
+    const {b,c,link,row}=await cardFor(d=>d.querySelector(`[data-p="${p}"]`).click());
     const who=b("name").value;
     check(who+": link points to the live site",link.startsWith("https://paarth-khandelwal.github.io/mediguard/t.html#"),true);
+    check(who+": fits on an NTAG216",b("metertext").textContent.includes("fits NTAG216"),true);
     check(who+": name",c("n").textContent,b("name").value);
     check(who+": blood group",c("b").textContent,b("blood").value);
     check(who+": ALLERGIES",c("al").textContent,b("allergies").value);
+    check(who+": allergy reaction",c("r").textContent,b("reactions").value);
     check(who+": conditions",c("c").textContent,b("conditions").value);
     check(who+": medicines",c("m").textContent,b("meds").value);
     check(who+": notes",c("no").textContent,b("notes").value);
     check(who+": emergency contact",c("ec").textContent,[b("ecname").value,b("ecphone").value].filter(Boolean).join(" · "));
+    for(const k in DETAIL_ROWS)check(who+": "+k,row(k),b(k).value);
   }
   // 2. No allergies typed: the card must say "None known", never stay blank
   {const {c}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();setField(d,f,"allergies","")});
    check("empty allergies show None known",c("al").textContent,"None known");}
-  // 3. Awkward characters (+, &, #, =, Hindi) must survive the link
-  {const tricky="Peanuts & shellfish #1 = severe + मूंगफली";
-   const {c}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();setField(d,f,"allergies",tricky)});
-   check("special characters in allergies",c("al").textContent,tricky);}
+  // 3. Awkward characters (+, &, #, =, %, commas, Hindi, new lines) must survive the link
+  {const tricky="Peanuts & shellfish #1 = severe + 100% (मूंगफली), see: Dr/ER";
+   const lines="8 am: Metformin\n8 pm: Metformin";
+   const {c,row}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();setField(d,f,"allergies",tricky);setField(d,f,"schedule",lines)});
+   check("special characters in allergies",c("al").textContent,tricky);
+   check("new lines in medicine schedule",row("schedule"),lines);}
   // 4. Age takes digits only, even when letters are typed or pasted
   {const {b,c}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();setField(d,f,"age","2a5 yrs")});
    check("age keeps digits only",b("age").value,"25");
    check("card shows the clean age",c("a").textContent,"Age 25");}
-  // 5. A sample's profile link left on a new patient must be flagged (it would show the wrong person)
-  {const {b}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();setField(d,f,"name","Anu Rao")});
-   check("leftover link from another patient is flagged",b("urlmsg").textContent.includes("different patient"),true);}
-  // 6. The sample's own link is not flagged
-  {const {b}=await cardFor(d=>d.querySelector('[data-p="0"]').click());
-   check("patient's own link is accepted",b("urlmsg").textContent.includes("different patient"),false);}
-  // 7. A profile on another website must be ignored (no redirect to strangers)
-  {C.src="t.html?r=x#n=Test&p=https%3A%2F%2Fexample.com%2Fx.html";await loaded(C);
-   check("other-site profile is ignored",C.contentDocument.getElementById("more").hidden,true);}
+  // 5. A new patient after Clear form: no details left over from the sample
+  {const {c}=await cardFor((d,f)=>{d.getElementById("clear").click();setField(d,f,"name","Anu Rao")});
+   check("new patient has no leftover details",c("moreWrap").hidden&&c("rWrap").hidden,true);}
+  // 6. Too much text: the tag must refuse to write
+  {const {b}=await cardFor((d,f)=>{d.querySelector('[data-p="1"]').click();setField(d,f,"more","x".repeat(500))});
+   check("over-long details are flagged",b("metertext").textContent.includes("too long"),true);
+   check("Write to tag is blocked when too long",b("nfcwrite").disabled,true);}
   document.getElementById("sum").innerHTML=fails?`<b class="bad">${fails} test(s) FAILED</b>`:`<b class="ok">All tests passed</b>`;
 })();
 }

@@ -8,20 +8,21 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#d42b2b">
 <style>
-/* The page a tapped MEDIGUARD band opens. The basics come from the link itself (after #),
-   so they show even offline. With internet, it switches to the full profile page. */
+/* The page a tapped MEDIGUARD band opens. Everything comes from the link itself (after #),
+   so it works offline and nothing about the patient is stored on any server. */
 body{margin:0;background:#f6f7f9;color:#111418;font:17px/1.5 system-ui,sans-serif}
 main{max-width:560px;margin:0 auto;padding:14px}
 .top{background:#d42b2b;color:#fff;border-radius:16px 16px 0 0;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .blood{background:#fff;color:#d42b2b;font-weight:700;border-radius:999px;padding:3px 12px}
 .box{background:#fff;border:1.5px solid #f0caca;border-top:0;border-radius:0 0 16px 16px;padding:16px;display:grid;gap:12px}
+.sec{background:#fff;border:1px solid #e3e6ea;border-radius:16px;padding:16px;display:grid;gap:12px}
 h1{margin:0;font-size:26px;line-height:1.1}
-.kv span{display:block;color:#5b6470;font-size:13px}
+h2{font-size:18px;margin:22px 2px 10px}
+.kv span{display:block;color:#5b6470;font-size:13px}.kv b{white-space:pre-line}
 .alert{background:#fdecec;border-radius:10px;padding:10px 12px}.alert span{color:#a11f1f;font-weight:700}
-.alert b{font-size:20px}
+#al{font-size:20px}
 .btn{display:block;text-align:center;border-radius:12px;padding:14px;font-weight:700;text-decoration:none;margin-top:12px}
 .call{background:#127a4a;color:#fff}
-.more{border:1.5px solid #d42b2b;color:#a11f1f;background:#fff}
 .status{margin:12px 2px 0;font-size:14px;color:#5b6470}
 [hidden]{display:none!important}
 </style>
@@ -33,44 +34,39 @@ h1{margin:0;font-size:26px;line-height:1.1}
     <h1 id="n">No details on this link</h1>
     <div class="kv" id="aWrap" hidden><b id="a"></b></div>
     <div class="kv alert"><span>ALLERGIES</span><b id="al">None known</b></div>
+    <div class="kv alert" id="rWrap" hidden><span>Allergy reaction</span><b id="r"></b></div>
     <div class="kv" id="cWrap" hidden><span>Conditions</span><b id="c"></b></div>
     <div class="kv" id="mWrap" hidden><span>Medicines</span><b id="m"></b></div>
     <div class="kv" id="noWrap" hidden><span>Notes</span><b id="no"></b></div>
     <div class="kv" id="ecWrap" hidden><span>Emergency contact</span><b id="ec"></b></div>
   </div>
   <a class="btn call" id="call" hidden></a>
-  <a class="btn more" id="more" hidden>Open full medical profile</a>
-  <p class="status" id="status"></p>
+  <div id="moreWrap" hidden><h2>More details</h2><div class="sec" id="more"></div></div>
+  <p class="status">Stored on the band itself. Works without internet.</p>
 </main>
 <script>
 {
 const el=id=>document.getElementById(id);
-const q=new URLSearchParams(location.hash.slice(1)); // keys: n a b al c m no en ep p (kept short to save tag bytes)
+// Same short names as LINK_KEYS in index.html (test.html checks they match)
+const q=new URLSearchParams(location.hash.slice(1));
 const show=(id,val)=>{el(id).textContent=val;const w=el(id+"Wrap");if(w)w.hidden=!val};
-if(q.get("n"))el("n").textContent=q.get("n");
+if(q.get("n")){el("n").textContent=q.get("n");document.title="MEDIGUARD · "+q.get("n")}
 el("b").textContent=q.get("b")||"-";
 show("a",q.get("a")?"Age "+q.get("a"):"");
 el("al").textContent=q.get("al")||"None known";
-show("c",q.get("c")||"");show("m",q.get("m")||"");show("no",q.get("no")||"");
+show("r",q.get("r")||"");show("c",q.get("c")||"");show("m",q.get("m")||"");show("no",q.get("no")||"");
 const ep=q.get("ep")||"";
 show("ec",[q.get("en"),ep].filter(Boolean).join(" · "));
 const tel=ep.replace(/[^\d+]/g,"");
 if(tel){el("call").href="tel:"+tel;el("call").textContent="Call "+ep;el("call").hidden=false}
-if(q.get("n"))document.title="MEDIGUARD · "+q.get("n");
-
-// Full profile: only pages on this same site, so a fake tag can't send people elsewhere
-let profile=null;
-try{const u=new URL(q.get("p")||"",location.href);if(q.get("p")&&u.origin===location.origin)profile=u.href}catch(e){}
-if(!profile){
-  el("status").textContent="These details are stored on the band itself.";
-}else{
-  el("more").href=profile;el("more").hidden=false;
-  el("status").textContent="Checking for the full profile…";
-  // Check the page loads before leaving, so a weak signal never hides the basics
-  const stop=new AbortController();setTimeout(()=>stop.abort(),5000); // works on older iPhones too (no AbortSignal.timeout)
-  fetch(profile,{method:"HEAD",cache:"no-store",signal:stop.signal})
-    .then(r=>{if(!r.ok)throw 0;el("status").textContent="Opening the full profile…";location.replace(profile)})
-    .catch(()=>{el("status").textContent="No internet: showing the basics stored on the band. Tap the button above when you are online for the full profile."});
+// The longer details, in the order a doctor needs them
+const DETAILS=[["s","Full medicine schedule"],["h","Past surgeries and hospital stays"],["d","Family doctor"],
+  ["ho","Preferred hospital"],["v","Vaccinations"],["i","Insurance company"],["x","Other information"]];
+for(const [k,label] of DETAILS){
+  if(!q.get(k))continue;
+  const row=document.createElement("div"),s=document.createElement("span"),b=document.createElement("b");
+  row.className="kv";row.id="d-"+k;s.textContent=label;b.textContent=q.get(k); // textContent: a tag can't inject code
+  row.append(s,b);el("more").append(row);el("moreWrap").hidden=false;
 }
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 }
