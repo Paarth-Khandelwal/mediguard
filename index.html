@@ -233,9 +233,9 @@ const detailIds=["reactions","history","schedule","doctor","hospital","vaccines"
 const ids=[...tagIds,"url",...detailIds];
 const el=id=>document.getElementById(id);
 const samples=[
- {name:"Ravi Kumar",age:"19",blood:"B+",allergies:"Penicillin",conditions:"Asthma",meds:"Salbutamol inhaler, 2 puffs when needed",ecname:"Father - Suresh Kumar",ecphone:"+91 98450 12345",notes:"",
+ {name:"Ravi Kumar",age:"19",blood:"B+",allergies:"Penicillin",conditions:"Asthma",meds:"Salbutamol inhaler, 2 puffs when needed",ecname:"Father - Suresh Kumar",ecphone:"+91 98450 12345",notes:"",url:"https://paarth-khandelwal.github.io/mediguard/ravi-kumar-sample.html",
   reactions:"Penicillin: hives and swelling of the lips (2019). Treated with antihistamine.",history:"2022: admitted 2 days for a severe asthma attack",schedule:"Salbutamol inhaler: 2 puffs when breathless\nBudesonide inhaler: 1 puff morning and night",doctor:"Dr. Anita Rao - +91 80 2345 6789",hospital:"Any hospital with a nebuliser",vaccines:"Tetanus 2023, COVID x2",insurance:"",more:"Attacks are triggered by dust and cold air."},
- {name:"Meera Shah",age:"54",blood:"O-",allergies:"Sulfa drugs, peanuts",conditions:"Type 2 diabetes, high BP",meds:"Metformin 500 mg twice daily; Amlodipine 5 mg",ecname:"Son - Arjun Shah",ecphone:"+91 99000 67890",notes:"Carries glucose tablets in bag",
+ {name:"Meera Shah",age:"54",blood:"O-",allergies:"Sulfa drugs, peanuts",conditions:"Type 2 diabetes, high BP",meds:"Metformin 500 mg twice daily; Amlodipine 5 mg",ecname:"Son - Arjun Shah",ecphone:"+91 99000 67890",notes:"Carries glucose tablets in bag",url:"https://paarth-khandelwal.github.io/mediguard/meera-shah-sample.html",
   reactions:"Sulfa drugs: skin rash and fever\nPeanuts: throat swelling, carries no EpiPen",history:"2018: knee replacement (left)\n2020: hospital stay for low sugar",schedule:"Metformin 500 mg: 8 am and 8 pm after food\nAmlodipine 5 mg: 8 am",doctor:"Dr. K. Iyer - +91 80 4567 1234",hospital:"Sakra Hospital",vaccines:"Flu 2025, COVID x3",insurance:"Star Health",more:"If confused or sweating, check sugar first: may be low sugar."}
 ];
 // NTAG216 stores 888 bytes. We count every byte the tag will hold:
