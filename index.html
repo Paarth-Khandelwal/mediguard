@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEDIGUARD Tag Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical, trustworthy; a tool a nurse would read in a hurry.
+   IDEA: a hospital wristband + the phone screen that appears when you tap it.
+   PICTURE: live phone preview showing exactly what a bystander sees, beside the form.
+   COLOUR and TYPE: white ground, deep ink, one medical red for alerts; Atkinson Hyperlegible (built for legibility).
+   LAYOUT: modest title, then form column + sticky phone preview; stacks to title, preview, form on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1114);--ink:light-dark(#111418,#eef1f4);--mute:light-dark(#5b6470,#9aa4b0);
+--line:light-dark(#e3e6ea,#262c33);--panel:light-dark(#f6f7f9,#161a1f);--red:#d42b2b;--redsoft:light-dark(#fdecec,#3a1616);
+--ok:light-dark(#127a4a,#4fd197);--warn:light-dark(#b35c00,#f0a24a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.cross{width:40px;height:40px;flex:none}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:6px 0 0;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,48px);margin-top:28px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.preview{order:-1}}
+form{display:grid;gap:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
+label{font-weight:700;font-size:14px;display:block;margin-bottom:5px}
+label small{font-weight:400;color:var(--mute)}
+input,select,textarea{width:100%;font:inherit;font-size:16px;line-height:1.4;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;min-height:44px}
+textarea{resize:vertical;min-height:64px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--red) 45%,transparent);outline-offset:1px;border-color:var(--red)}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+button{font:inherit;font-weight:700;font-size:15px;line-height:1;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.primary{background:var(--red);border-color:var(--red);color:#fff}
+.preview{position:sticky;top:16px}
+@media(max-width:860px){.preview{position:static}}
+.phone{margin:0 auto;width:min(320px,100%);border-radius:36px;padding:12px;background:#15181c;box-shadow:0 24px 50px -20px rgba(0,0,0,.45),inset 0 0 0 2px #2b3037}
+.screen{border-radius:26px;background:#fff;color:#111418;overflow:hidden;min-height:470px}
+.notch{width:90px;height:20px;border-radius:0 0 12px 12px;background:#15181c;margin:0 auto}
+.toast{margin:12px 12px 0;padding:8px 12px;border-radius:12px;background:#eef1f4;font-size:13px;color:#4a525c}
+.card{margin:12px;border-radius:16px;border:1.5px solid #f0caca;overflow:hidden}
+.card-top{background:var(--red);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card-top b{font-size:15px;letter-spacing:.02em}
+.blood{background:#fff;color:var(--red);font-weight:700;border-radius:999px;padding:3px 10px;font-size:15px;white-space:nowrap}
+.card-body{padding:12px 14px;display:grid;gap:9px}
+.nm{font-size:22px;font-weight:700;line-height:1.1}
+.kv{font-size:14px}.kv span{display:block;color:#5b6470;font-size:12px}
+.alert{background:#fdecec;border-radius:10px;padding:8px 10px}
+.alert span{color:#a11f1f}
+.more{display:block;border:1.5px solid #d42b2b;color:#a11f1f;border-radius:10px;padding:9px 10px;font-weight:700;font-size:14px;text-decoration:none;text-align:center}
+.details{border-top:1px solid var(--line)}
+.details .grid{margin-top:0}
+.hint{font-size:13px;color:var(--mute);margin:5px 0 0}.hint.bad{color:var(--red);font-weight:700}
+.linkline{font:14px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;margin:0;color:var(--mute)}
+.call{display:block;text-align:center;background:#127a4a;color:#fff;border-radius:12px;padding:12px;font-weight:700;text-decoration:none;margin:0 12px 14px}
+.meter{margin-top:16px}
+.bar{height:10px;border-radius:999px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .25s}
+.meter p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.meter b.over{color:var(--red)}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Consolas,monospace;margin:0}
+h2{font-size:22px;line-height:1.15;margin:0 0 12px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start}
+.steps li::before{content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--redsoft);color:var(--red);font-weight:700;display:grid;place-items:center}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.out{display:grid;gap:10px}
+.copied{color:var(--ok);font-weight:700;font-size:14px;min-height:1.2em}
+button:disabled{opacity:.45;cursor:not-allowed}
+.nfc{border:1.5px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px}
+.nfc h3{margin:0;font-size:17px}
+.nfc p{margin:0;font-size:14px;color:var(--mute)}
+.nfcmsg{font-weight:700;font-size:14px;min-height:1.2em;color:var(--mute)}
+.nfcmsg.good{color:var(--ok)}.nfcmsg.bad{color:var(--red)}.nfcmsg.wait{color:var(--warn)}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="band">
+  <header>
+    <svg class="cross" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#d42b2b"/><path d="M16 8h8v8h8v8h-8v8h-8v-8H8v-8h8z" fill="#fff"/></svg>
+    <div>
+      <h1>MEDIGUARD Tag Builder</h1>
+      <p class="sub">Fill in a patient's details. The phone on the right shows exactly what a doctor sees when they tap the NFC band. Copy the text and write it to an NTAG216 sticker. It works offline, with no app needed to read it.</p>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section>
+      <form id="f" autocomplete="off">
+        <div class="btns" aria-label="Sample patients">
+          <button type="button" data-p="0">Sample: Ravi (asthma)</button>
+          <button type="button" data-p="1">Sample: Meera (diabetes)</button>
+          <button type="button" id="clear">Clear form</button>
+        </div>
+        <div class="row">
+          <div><label for="name">Full name</label><input id="name" maxlength="40"></div>
+          <div class="row">
+            <div><label for="age">Age</label><input id="age" inputmode="numeric" maxlength="3"></div>
+            <div><label for="blood">Blood group</label>
+              <select id="blood"><option value="">Select</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+          </div>
+        </div>
+        <div><label for="allergies">Allergies <small>(most important, shown in red)</small></label><input id="allergies" maxlength="80" placeholder="e.g. Penicillin, peanuts"></div>
+        <div><label for="conditions">Medical conditions</label><input id="conditions" maxlength="80" placeholder="e.g. Asthma"></div>
+        <div><label for="meds">Current medicines</label><textarea id="meds" maxlength="120" placeholder="e.g. Salbutamol inhaler 2 puffs as needed"></textarea></div>
+        <div class="row">
+          <div><label for="ecname">Emergency contact <small>(name + relation)</small></label><input id="ecname" maxlength="40" placeholder="e.g. Father - Suresh"></div>
+          <div><label for="ecphone">Emergency phone</label><input id="ecphone" inputmode="tel" maxlength="16" placeholder="+91 98XXX XXXXX"></div>
+        </div>
+        <div><label for="notes">Extra notes <small>(optional)</small></label><input id="notes" maxlength="80" placeholder="e.g. Organ donor, uses insulin pump"></div>
+      </form>
+
+      <div class="meter" aria-live="polite">
+        <div class="bar"><i id="barfill" style="width:0%"></i></div>
+        <p id="metertext"></p>
+      </div>
+    </section>
+
+    <aside class="preview" aria-label="What the phone shows after tapping">
+      <div class="phone"><div class="screen">
+        <div class="notch"></div>
+        <div class="toast" id="pToast">NFC tag scanned · Text record</div>
+        <div class="card">
+          <div class="card-top"><b>MEDIGUARD ID</b><span class="blood" id="pBlood">-</span></div>
+          <div class="card-body">
+            <div class="nm" id="pName">Patient name</div>
+            <div class="kv" id="pAge"></div>
+            <div class="kv alert"><span>Allergies</span><b id="pAll">None recorded</b></div>
+            <div class="kv"><span>Conditions</span><b id="pCond">None recorded</b></div>
+            <div class="kv"><span>Medicines</span><b id="pMeds">None recorded</b></div>
+            <div class="kv" id="pNotesWrap" hidden><span>Notes</span><b id="pNotes"></b></div>
+            <div class="kv"><span>Emergency contact</span><b id="pEc">Not set</b></div>
+            <a class="more" id="pMore" href="#" target="_blank" rel="noopener" hidden>Full medical profile (online) ›</a>
+          </div>
+        </div>
+        <a class="call" id="pCall" href="#">Call emergency contact</a>
+      </div></div>
+    </aside>
+  </div>
+</div>
+
+<div class="band details">
+  <h2>Detailed profile page <small style="font-weight:400;color:var(--mute);font-size:16px">(online, opened from the link on the tag)</small></h2>
+  <p class="sub" style="margin:0 0 20px">The tag keeps the life-saving basics, which work offline. Everything else goes on a web page, and the tag stores its link. These fields are <b>not</b> written to the tag, so they don't use any tag space.</p>
+  <div class="grid">
+    <section>
+      <div style="display:grid;gap:14px">
+        <div><label for="reactions">Allergy reactions <small>(what happens, how bad)</small></label><textarea id="reactions" maxlength="400" placeholder="e.g. Penicillin: hives and throat swelling in 2019, needed adrenaline"></textarea></div>
+        <div><label for="history">Past surgeries and hospital stays</label><textarea id="history" maxlength="600" placeholder="e.g. 2021 appendix removed, Manipal Hospital"></textarea></div>
+        <div><label for="schedule">Full medicine schedule <small>(doses and times)</small></label><textarea id="schedule" maxlength="600" placeholder="e.g. Metformin 500 mg - 8 am and 8 pm after food"></textarea></div>
+        <div class="row">
+          <div><label for="doctor">Family doctor <small>(name + phone)</small></label><input id="doctor" maxlength="80" placeholder="e.g. Dr. Rao - +91 80 1234 5678"></div>
+          <div><label for="hospital">Preferred hospital</label><input id="hospital" maxlength="80" placeholder="e.g. Apollo, Bannerghatta Road"></div>
+        </div>
+        <div class="row">
+          <div><label for="vaccines">Vaccinations</label><input id="vaccines" maxlength="120" placeholder="e.g. Tetanus 2023, COVID x3"></div>
+          <div><label for="insurance">Insurance company</label><input id="insurance" maxlength="80" placeholder="e.g. Star Health (no policy number)"></div>
+        </div>
+        <div><label for="more">Anything else a doctor should know</label><textarea id="more" maxlength="600" placeholder="e.g. Pregnant (24 weeks), fainting episodes, implants"></textarea></div>
+      </div>
+    </section>
+    <section style="display:grid;gap:14px">
+      <div>
+        <label for="url">Link to the profile page <small>(written to the tag next to the text)</small></label>
+        <input id="url" inputmode="url" maxlength="200" placeholder="https://your-team.github.io/mediguard/ravi-kumar-x7k2q1.html">
+        <p class="hint" id="urlmsg">Leave empty if you only want the text on the tag.</p>
+      </div>
+      <div class="btns">
+        <button id="pagePreview" type="button">Preview profile page</button>
+        <button class="primary" id="pageSave" type="button">Download profile page</button>
+      </div>
+      <div class="copied" id="pagemsg" aria-live="polite"></div>
+      <ol class="steps">
+        <li><div>Fill in the details, then tap <b>Download profile page</b>. You get one small HTML file for this patient.</div></li>
+        <li><div>Upload that file to your team's GitHub Pages site (or any https:// host).</div></li>
+        <li><div>Open it in a browser to check it, then paste its address into <b>Link to the profile page</b>.</div></li>
+        <li><div>Write the tag. It now holds the text <i>and</i> the link.</div></li>
+      </ol>
+      <p class="note">Anyone who has the link can open the page. The random letters in the file name make it hard to guess. Don't put Aadhaar, policy or bank numbers on it. The page needs internet; the text on the tag doesn't.</p>
+    </section>
+  </div>
+</div>
+
+<div class="band">
+  <div class="grid">
+    <section class="out">
+      <h2>Text to write on the tag</h2>
+      <pre id="tagtext"></pre>
+      <p class="linkline" id="linkline" hidden></p>
+      <div class="btns"><button class="primary" id="copy" type="button">Copy tag text</button><button id="copylink" type="button" hidden>Copy link</button></div>
+      <div class="copied" id="copied" aria-live="polite"></div>
+      <div class="nfc">
+        <h3>Write or read the tag from this page</h3>
+        <div class="btns" id="nfcbtns">
+          <button class="primary" id="nfcwrite" type="button">Write to tag</button>
+          <button id="nfcread" type="button">Read a tag</button>
+          <button id="nfcstop" type="button" hidden>Cancel</button>
+        </div>
+        <p id="nfchelp">Works in Chrome on an Android phone with NFC turned on. Tap a button, then hold the sticker against the back of the phone. Reading a tag loads it into the form so you can check or edit it.</p>
+        <p id="nfcnone" hidden>Your browser can't use NFC here. Use Chrome on an Android phone, and open this page from an <b>https://</b> address (for example GitHub Pages). Until then, copy the text and use NFC Tools (steps on the right).</p>
+        <div class="nfcmsg" id="nfcmsg" aria-live="polite"></div>
+      </div>
+    </section>
+    <section>
+      <h2>How to write it to the sticker</h2>
+      <p class="note" style="margin:0 0 12px">On Android Chrome, the <b>Write to tag</b> button does it in one step. On any other phone, use the NFC Tools app:</p>
+      <ol class="steps">
+        <li><div>Install <b>NFC Tools</b> (free, by wakdev) on an Android phone and turn on NFC in Settings.</div></li>
+        <li><div>Open NFC Tools, go to <b>Write</b>, tap <b>Add a record</b>, then choose <b>Text</b>.</div></li>
+        <li><div>Paste the copied tag text and tap <b>OK</b>.</div></li>
+        <li><div>If you have a profile link: tap <b>Add a record</b> again, choose <b>URL / URI</b>, paste the link and tap <b>OK</b>. Keep the Text record first.</div></li>
+        <li><div>Tap <b>Write</b> and hold the NTAG216 sticker against the back of the phone until it says the write succeeded.</div></li>
+        <li><div>Test it: tap the sticker with another phone. The text should pop up with no app. Then seal the sticker inside the band with clear tape.</div></li>
+      </ol>
+      <p class="note">A blank tag won't show on an iPhone. Write it with Android first. Test the finished tag on both an Android phone and an iPhone, because they handle text and links differently. Keep the tag away from metal.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+{
+// Fields written on the tag as text, then the link, then fields that only go on the online profile page
+const tagIds=["name","age","blood","allergies","conditions","meds","ecname","ecphone","notes"];
+const detailIds=["reactions","history","schedule","doctor","hospital","vaccines","insurance","more"];
+const ids=[...tagIds,"url",...detailIds];
+const el=id=>document.getElementById(id);
+const samples=[
+ {name:"Ravi Kumar",age:"19",blood:"B+",allergies:"Penicillin",conditions:"Asthma",meds:"Salbutamol inhaler, 2 puffs when needed",ecname:"Father - Suresh Kumar",ecphone:"+91 98450 12345",notes:"",
+  reactions:"Penicillin: hives and swelling of the lips (2019). Treated with antihistamine.",history:"2022: admitted 2 days for a severe asthma attack",schedule:"Salbutamol inhaler: 2 puffs when breathless\nBudesonide inhaler: 1 puff morning and night",doctor:"Dr. Anita Rao - +91 80 2345 6789",hospital:"Any hospital with a nebuliser",vaccines:"Tetanus 2023, COVID x2",insurance:"",more:"Attacks are triggered by dust and cold air."},
+ {name:"Meera Shah",age:"54",blood:"O-",allergies:"Sulfa drugs, peanuts",conditions:"Type 2 diabetes, high BP",meds:"Metformin 500 mg twice daily; Amlodipine 5 mg",ecname:"Son - Arjun Shah",ecphone:"+91 99000 67890",notes:"Carries glucose tablets in bag",
+  reactions:"Sulfa drugs: skin rash and fever\nPeanuts: throat swelling, carries no EpiPen",history:"2018: knee replacement (left)\n2020: hospital stay for low sugar",schedule:"Metformin 500 mg: 8 am and 8 pm after food\nAmlodipine 5 mg: 8 am",doctor:"Dr. K. Iyer - +91 80 4567 1234",hospital:"Sakra Hospital",vaccines:"Flu 2025, COVID x3",insurance:"Star Health",more:"If confused or sweating, check sugar first: may be low sugar."}
+];
+// NTAG216 stores 888 bytes, NTAG213 stores 144. We count every byte the tag will hold:
+// the text, the link, and the small NDEF headers wrapped around each record.
+const TAG216=888, TAG213=144;
+const enc=new TextEncoder();
+const URL_PREFIXES=["https://www.","http://www.","https://","http://"]; // NFC saves these as 1 byte
+function recordBytes(payload){return (payload>255?7:4)+payload} // flags + type length + payload length (1 or 4) + type letter
+function tagBytes(text,url){
+  let msg=recordBytes(3+enc.encode(text).length); // Text record payload: status byte + "en" + text
+  if(url){const p=URL_PREFIXES.find(p=>url.startsWith(p))||"";msg+=recordBytes(1+enc.encode(url.slice(p.length)).length)}
+  return (msg<255?2:4)+msg+1; // the tag wraps the message in a TLV block plus an end byte
+}
+// Returns the link to write, or "" if it is empty or not a web address
+function checkUrl(u){
+  if(!u){el("urlmsg").textContent="Leave empty if you only want the text on the tag.";el("urlmsg").className="hint";return ""}
+  let ok=false;try{ok=/^https?:$/.test(new URL(u).protocol)}catch(e){}
+  if(!ok){el("urlmsg").textContent="This isn't a web address, so it won't be written. Start it with https://";el("urlmsg").className="hint bad";return ""}
+  if(u.startsWith("http:")){el("urlmsg").textContent="Use https:// if you can. Some phones warn about http:// links.";el("urlmsg").className="hint bad";return u}
+  el("urlmsg").textContent="The link will be written to the tag after the text.";el("urlmsg").className="hint";return u;
+}
+function data(){const d={};ids.forEach(i=>d[i]=el(i).value.trim());return d}
+function tagText(d){
+  const L=["MEDIGUARD ID"];
+  if(d.name)L.push("Name: "+d.name);
+  const ab=[d.age&&("Age: "+d.age),d.blood&&("Blood: "+d.blood)].filter(Boolean).join(" | ");
+  if(ab)L.push(ab);
+  L.push("ALLERGIES: "+(d.allergies||"None known"));
+  if(d.conditions)L.push("Conditions: "+d.conditions);
+  if(d.meds)L.push("Medicines: "+d.meds);
+  if(d.notes)L.push("Notes: "+d.notes);
+  if(d.ecname||d.ecphone)L.push("Emergency: "+[d.ecname,d.ecphone].filter(Boolean).join(" - "));
+  return L.join("\n");
+}
+function render(){
+  const d=data();
+  el("pName").textContent=d.name||"Patient name";
+  el("pBlood").textContent=d.blood||"-";
+  el("pAge").textContent=d.age?("Age "+d.age):"";
+  el("pAll").textContent=d.allergies||"None known";
+  el("pCond").textContent=d.conditions||"None recorded";
+  el("pMeds").textContent=d.meds||"None recorded";
+  el("pNotes").textContent=d.notes;el("pNotesWrap").hidden=!d.notes;
+  el("pEc").textContent=[d.ecname,d.ecphone].filter(Boolean).join(" · ")||"Not set";
+  const tel=d.ecphone.replace(/[^\d+]/g,"");
+  el("pCall").href=tel?("tel:"+tel):"#";
+  el("pCall").textContent=tel?("Call "+d.ecphone):"Call emergency contact";
+  const t=tagText(d);el("tagtext").textContent=t;
+  const url=checkUrl(d.url);
+  el("linkline").hidden=el("copylink").hidden=el("pMore").hidden=!url;
+  el("linkline").textContent="+ link record: "+url;
+  el("pMore").href=url||"#";
+  el("pToast").textContent="NFC tag scanned · "+(url?"Text + link":"Text record");
+  const n=tagBytes(t,url);
+  el("barfill").style.width=Math.min(100,n/TAG216*100)+"%";
+  el("barfill").style.background=n>TAG216?"var(--red)":"var(--ok)";
+  const fits213=n<=TAG213?"also fits a cheap NTAG213":"too big for NTAG213 ("+TAG213+" bytes)";
+  el("metertext").innerHTML="";
+  const b=document.createElement("b");b.textContent=n+" / "+TAG216+" bytes"+(url?" (text + link)":"");if(n>TAG216)b.className="over";
+  el("metertext").append(b,document.createTextNode(n>TAG216?" · too long for NTAG216, shorten the medicines or notes":" · fits NTAG216 · "+fits213));
+  el("nfcwrite").disabled=n>TAG216;
+  try{localStorage.setItem("mediguard-draft",JSON.stringify(d))}catch(e){}
+}
+function fill(d){ids.forEach(i=>el(i).value=d[i]||"");render()}
+ids.forEach(i=>el(i).addEventListener("input",render));
+document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>fill(samples[+b.dataset.p])));
+el("clear").addEventListener("click",()=>fill({}));
+el("f").addEventListener("submit",e=>e.preventDefault());
+el("pCall").addEventListener("click",e=>{if(el("pCall").getAttribute("href")==="#")e.preventDefault()});
+el("copy").addEventListener("click",async()=>{
+  const t=el("tagtext").textContent;
+  try{await navigator.clipboard.writeText(t);el("copied").textContent="Copied. Paste it into NFC Tools → Write → Text."}
+  catch(e){const r=document.createRange();r.selectNodeContents(el("tagtext"));const s=getSelection();s.removeAllRanges();s.addRange(r);el("copied").textContent="Text selected. Press Ctrl+C (or long-press → Copy)."}
+});
+el("copylink").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText(el("url").value.trim());el("copied").textContent="Link copied. In NFC Tools add a second record: URL / URI."}
+  catch(e){el("url").select();el("copied").textContent="Link selected in the field. Press Ctrl+C (or long-press → Copy)."}
+});
+
+/* ---------- The detailed profile page (one HTML file per patient, hosted online) ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function profileHTML(d){
+  const row=(label,val,cls)=>val?`<div class="kv ${cls||""}"><span>${label}</span><b>${esc(val)}</b></div>`:"";
+  const tel=d.ecphone.replace(/[^\d+]/g,"");
+  const today=new Date().toISOString().slice(0,10);
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>MEDIGUARD profile${d.name?" - "+esc(d.name):""}</title>
+<style>
+body{margin:0;background:#f6f7f9;color:#111418;font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+.top{background:#d42b2b;color:#fff;border-radius:16px 16px 0 0;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.blood{background:#fff;color:#d42b2b;font-weight:700;border-radius:999px;padding:3px 12px}
+.box{background:#fff;border:1.5px solid #f0caca;border-top:0;border-radius:0 0 16px 16px;padding:16px;display:grid;gap:12px}
+h1{margin:0;font-size:26px;line-height:1.1}
+h2{font-size:18px;margin:24px 0 10px}
+.sec{background:#fff;border:1px solid #e3e6ea;border-radius:16px;padding:16px;display:grid;gap:12px}
+.kv span{display:block;color:#5b6470;font-size:13px}.kv b{white-space:pre-line}
+.alert{background:#fdecec;border-radius:10px;padding:10px 12px}.alert span{color:#a11f1f}
+.call{display:block;text-align:center;background:#127a4a;color:#fff;border-radius:12px;padding:14px;font-weight:700;text-decoration:none;margin-top:16px}
+footer{color:#5b6470;font-size:13px;margin:20px 0}
+</style></head><body><main>
+<div class="top"><b>MEDIGUARD · Full medical profile</b><span class="blood">${esc(d.blood||"-")}</span></div>
+<div class="box">
+<h1>${esc(d.name||"Patient")}</h1>
+${d.age?`<div class="kv"><b>Age ${esc(d.age)}</b></div>`:""}
+<div class="kv alert"><span>ALLERGIES</span><b>${esc(d.allergies||"None known")}</b></div>
+${row("Allergy reactions",d.reactions,"alert")}
+${row("Conditions",d.conditions)}
+${row("Medicines",d.meds)}
+${row("Notes",d.notes)}
+${row("Emergency contact",[d.ecname,d.ecphone].filter(Boolean).join(" · "))}
+</div>
+${tel?`<a class="call" href="tel:${esc(tel)}">Call ${esc(d.ecphone)}</a>`:""}
+${[d.schedule,d.history,d.doctor,d.hospital,d.vaccines,d.insurance,d.more].some(Boolean)?`<h2>More details</h2><div class="sec">
+${row("Full medicine schedule",d.schedule)}
+${row("Past surgeries and hospital stays",d.history)}
+${row("Family doctor",d.doctor)}
+${row("Preferred hospital",d.hospital)}
+${row("Vaccinations",d.vaccines)}
+${row("Insurance company",d.insurance)}
+${row("Other information",d.more)}
+</div>`:""}
+<footer>Last updated ${today}. Made with MEDIGUARD. Always confirm details with the patient or family when you can.</footer>
+</main></body></html>`;
+}
+// File name: from the link if one is set, otherwise the patient's name plus random letters (hard to guess)
+function profileFileName(d){
+  const last=(d.url.split(/[?#]/)[0].split("/").pop()||"");
+  if(/\.html?$/i.test(last))return last;
+  const slug=(d.name||"patient").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"patient";
+  return slug+"-"+Math.random().toString(36).slice(2,8)+".html";
+}
+el("pagePreview").addEventListener("click",()=>{
+  const blob=new Blob([profileHTML(data())],{type:"text/html"});
+  window.open(URL.createObjectURL(blob),"_blank");
+});
+el("pageSave").addEventListener("click",()=>{
+  const d=data(),file=profileFileName(d);
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([profileHTML(d)],{type:"text/html"}));
+  a.download=file;document.body.append(a);a.click();a.remove();
+  el("pagemsg").textContent=d.url?("Saved "+file+". Upload it so it is at "+d.url):("Saved "+file+". Upload it, then paste its address into the link field, e.g. https://your-team.github.io/mediguard/"+file);
+});
+
+/* ---------- Reading the tag text back into fields (the reverse of tagText) ---------- */
+function parseTag(text){
+  const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  if(lines[0]!=="MEDIGUARD ID")return null;
+  const keys={"Name":"name","Age":"age","Blood":"blood","ALLERGIES":"allergies","Conditions":"conditions","Medicines":"meds","Notes":"notes"};
+  const d={};
+  for(const line of lines.slice(1)){
+    // "Age: 19 | Blood: B+" holds two fields on one line
+    const parts=/^(Age|Blood):/.test(line)?line.split(" | "):[line];
+    for(const part of parts){
+      const i=part.indexOf(":");if(i<0)continue;
+      const key=part.slice(0,i).trim(), val=part.slice(i+1).trim();
+      if(key==="Emergency"){
+        // "Father - Suresh Kumar - +91 98450 12345": the phone is the part after the last " - "
+        const m=val.match(/^(?:(.*) - )?(\+?\d[\d\s()-]{4,})$/);
+        if(m){d.ecname=m[1]||"";d.ecphone=m[2]}else d.ecname=val;
+      }else if(keys[key])d[keys[key]]=val;
+    }
+  }
+  if(d.allergies==="None known")d.allergies="";
+  return d;
+}
+
+/* ---------- Web NFC: write and read tags straight from Chrome on Android ---------- */
+let nfcCtl=null; // AbortController for the write or scan that is running now
+function nfcSay(msg,kind){el("nfcmsg").textContent=msg;el("nfcmsg").className="nfcmsg "+(kind||"")}
+function nfcStart(){if(nfcCtl)nfcCtl.abort();nfcCtl=new AbortController();el("nfcstop").hidden=false;return nfcCtl}
+function nfcEnd(ctl){if(nfcCtl===ctl){nfcCtl=null;el("nfcstop").hidden=true}}
+function nfcError(e,action){
+  if(e.name==="AbortError")return; // cancelled, message already shown
+  if(e.name==="NotAllowedError")nfcSay("NFC permission was refused. Allow NFC for this site in Chrome and try again.","bad");
+  else if(e.name==="NotSupportedError")nfcSay("NFC is off or missing. Turn on NFC in the phone's Settings.","bad");
+  else nfcSay("Could not "+action+" the tag: "+e.message,"bad");
+}
+async function nfcWrite(){
+  const t=el("tagtext").textContent, url=checkUrl(el("url").value.trim());
+  if(tagBytes(t,url)>TAG216){nfcSay("Too much for the tag. Shorten the text or the link first.","bad");return}
+  const records=[{recordType:"text",lang:"en",data:t}]; // text first: the offline basics
+  if(url)records.push({recordType:"url",data:url});      // then the link to the full profile
+  const ctl=nfcStart();
+  nfcSay("Hold the sticker against the back of the phone…","wait");
+  try{
+    await new NDEFReader().write({records},{signal:ctl.signal});
+    nfcSay("Written"+(url?" (text + link)":"")+". Tap the sticker with another phone to check it.","good");
+  }catch(e){nfcError(e,"write")}
+  nfcEnd(ctl);
+}
+async function nfcRead(){
+  const ctl=nfcStart();
+  nfcSay("Hold a tag against the back of the phone…","wait");
+  const reader=new NDEFReader();
+  reader.onreading=ev=>{
+    ctl.abort();nfcEnd(ctl); // one read is enough
+    const rec=[...ev.message.records].find(r=>r.recordType==="text");
+    if(!rec){nfcSay("That tag has no text on it.","bad");return}
+    const text=new TextDecoder(rec.encoding||"utf-8").decode(rec.data);
+    const d=parseTag(text);
+    if(!d){nfcSay("This tag has text but it is not a MEDIGUARD ID: "+text.slice(0,80),"bad");return}
+    const link=[...ev.message.records].find(r=>r.recordType==="url");
+    if(link)d.url=new TextDecoder().decode(link.data);
+    fill(d); // the detailed fields are not on the tag, so they are cleared; open the link to see them
+    nfcSay("Tag read. The form and phone preview now show what is on it"+(d.name?" ("+d.name+")":"")+(link?", including the profile link":"")+".","good");
+  };
+  reader.onreadingerror=()=>nfcSay("Couldn't read that tag. Hold it still and try again.","bad");
+  try{await reader.scan({signal:ctl.signal})} // resolves once scanning has started
+  catch(e){nfcError(e,"read");nfcEnd(ctl)}
+}
+if("NDEFReader" in window){
+  el("nfcwrite").addEventListener("click",nfcWrite);
+  el("nfcread").addEventListener("click",nfcRead);
+  el("nfcstop").addEventListener("click",()=>{if(nfcCtl){nfcCtl.abort();nfcEnd(nfcCtl)}nfcSay("Cancelled.")});
+}else{
+  el("nfcbtns").hidden=true;el("nfchelp").hidden=true;el("nfcnone").hidden=false;
+}
+
+let saved=null;try{saved=JSON.parse(localStorage.getItem("mediguard-draft")||"null")}catch(e){}
+fill(saved&&saved.name?saved:samples[0]);
+}
+</script>
+</body>
+</html>
