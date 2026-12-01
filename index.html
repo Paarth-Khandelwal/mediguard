@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MEDIGUARD Tag Builder</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#d42b2b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -169,7 +171,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <section style="display:grid;gap:14px">
       <div>
         <label for="url">Link to the profile page <small>(written to the tag next to the text)</small></label>
-        <input id="url" inputmode="url" maxlength="200" placeholder="https://your-team.github.io/mediguard/ravi-kumar-x7k2q1.html">
+        <input id="url" inputmode="url" maxlength="200" placeholder="https://paarth-khandelwal.github.io/mediguard/ravi-kumar-1a2b3c4d.html">
         <p class="hint" id="urlmsg">Leave empty if you only want the text on the tag.</p>
       </div>
       <div class="btns">
@@ -183,7 +185,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
         <li><div>Open it in a browser to check it, then paste its address into <b>Link to the profile page</b>.</div></li>
         <li><div>Write the tag. It now holds the text <i>and</i> the link.</div></li>
       </ol>
-      <p class="note">Anyone who has the link can open the page. The random letters in the file name make it hard to guess. Don't put Aadhaar, policy or bank numbers on it. The page needs internet; the text on the tag doesn't.</p>
+      <p class="note"><b>Anyone can see every file in a public GitHub repository. Use made-up patients only.</b> Real patients need private hosting. Never put Aadhaar, policy or bank numbers on it. The profile needs internet; the basics on the tag don't.</p>
     </section>
   </div>
 </div>
@@ -193,8 +195,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <section class="out">
       <h2>Text to write on the tag</h2>
       <pre id="tagtext"></pre>
-      <p class="linkline" id="linkline" hidden></p>
-      <div class="btns"><button class="primary" id="copy" type="button">Copy tag text</button><button id="copylink" type="button" hidden>Copy link</button></div>
+      <p class="linkline" id="linkline"></p>
+      <div class="btns"><button class="primary" id="copy" type="button">Copy tag text</button><button id="copylink" type="button">Copy link</button></div>
       <div class="copied" id="copied" aria-live="polite"></div>
       <div class="nfc">
         <h3>Write or read the tag from this page</h3>
@@ -213,11 +215,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <p class="note" style="margin:0 0 12px">On Android Chrome, the <b>Write to tag</b> button does it in one step. On any other phone, use the NFC Tools app:</p>
       <ol class="steps">
         <li><div>Install <b>NFC Tools</b> (free, by wakdev) on an Android phone and turn on NFC in Settings.</div></li>
-        <li><div>Open NFC Tools, go to <b>Write</b>, tap <b>Add a record</b>, then choose <b>Text</b>.</div></li>
-        <li><div>Paste the copied tag text and tap <b>OK</b>.</div></li>
-        <li><div>If you have a profile link: tap <b>Add a record</b> again, choose <b>URL / URI</b>, paste the link and tap <b>OK</b>. Keep the Text record first.</div></li>
+        <li><div>Tap <b>Copy link</b>. In NFC Tools go to <b>Write</b> → <b>Add a record</b> → <b>URL / URI</b>, paste it and tap <b>OK</b>. The link must be the <b>first</b> record.</div></li>
+        <li><div>Tap <b>Copy tag text</b>, then <b>Add a record</b> → <b>Text</b>, paste and tap <b>OK</b>.</div></li>
         <li><div>Tap <b>Write</b> and hold the NTAG216 sticker against the back of the phone until it says the write succeeded.</div></li>
-        <li><div>Test it: tap the sticker with another phone. The text should pop up with no app. Then seal the sticker inside the band with clear tape.</div></li>
+        <li><div>Test it: tap the sticker with another phone. MEDIGUARD opens with the basics; with internet it moves on to the full profile. Then seal the sticker inside the band with clear tape.</div></li>
       </ol>
       <p class="note">A blank tag won't show on an iPhone. Write it with Android first. Test the finished tag on both an Android phone and an iPhone, because they handle text and links differently. Keep the tag away from metal.</p>
     </section>
@@ -237,9 +238,9 @@ const samples=[
  {name:"Meera Shah",age:"54",blood:"O-",allergies:"Sulfa drugs, peanuts",conditions:"Type 2 diabetes, high BP",meds:"Metformin 500 mg twice daily; Amlodipine 5 mg",ecname:"Son - Arjun Shah",ecphone:"+91 99000 67890",notes:"Carries glucose tablets in bag",
   reactions:"Sulfa drugs: skin rash and fever\nPeanuts: throat swelling, carries no EpiPen",history:"2018: knee replacement (left)\n2020: hospital stay for low sugar",schedule:"Metformin 500 mg: 8 am and 8 pm after food\nAmlodipine 5 mg: 8 am",doctor:"Dr. K. Iyer - +91 80 4567 1234",hospital:"Sakra Hospital",vaccines:"Flu 2025, COVID x3",insurance:"Star Health",more:"If confused or sweating, check sugar first: may be low sugar."}
 ];
-// NTAG216 stores 888 bytes, NTAG213 stores 144. We count every byte the tag will hold:
+// NTAG216 stores 888 bytes. We count every byte the tag will hold:
 // the text, the link, and the small NDEF headers wrapped around each record.
-const TAG216=888, TAG213=144;
+const TAG216=888;
 const enc=new TextEncoder();
 const URL_PREFIXES=["https://www.","http://www.","https://","http://"]; // NFC saves these as 1 byte
 function recordBytes(payload){return (payload>255?7:4)+payload} // flags + type length + payload length (1 or 4) + type letter
@@ -254,7 +255,24 @@ function checkUrl(u){
   let ok=false;try{ok=/^https?:$/.test(new URL(u).protocol)}catch(e){}
   if(!ok){el("urlmsg").textContent="This isn't a web address, so it won't be written. Start it with https://";el("urlmsg").className="hint bad";return ""}
   if(u.startsWith("http:")){el("urlmsg").textContent="Use https:// if you can. Some phones warn about http:// links.";el("urlmsg").className="hint bad";return u}
-  el("urlmsg").textContent="The link will be written to the tag after the text.";el("urlmsg").className="hint";return u;
+  el("urlmsg").textContent="With internet, tapping the band opens this page.";el("urlmsg").className="hint";return u;
+}
+// Fixed address, so a tag written from a laptop or localhost still works on every phone
+const SITE="https://paarth-khandelwal.github.io/mediguard/";
+// Short names used in the tag link (they save tag bytes). t.html reads the same names; test.html checks both match.
+const LINK_KEYS={n:"name",a:"age",b:"blood",al:"allergies",c:"conditions",m:"meds",no:"notes",en:"ecname",ep:"ecphone",p:"url"};
+// The tag's first record: a link to t.html with the basics after "#", so they show even offline.
+function cardLink(d,profile){
+  const q=new URLSearchParams();
+  for(const [k,id] of Object.entries(LINK_KEYS)){const v=id==="url"?profile:d[id];if(v)q.set(k,v)}
+  return SITE+"t.html#"+q;
+}
+// The reverse: a MEDIGUARD card link back into form fields, or null for any other link
+function linkFields(u){
+  if(!u.startsWith(SITE+"t.html#"))return null;
+  const q=new URLSearchParams(u.slice(u.indexOf("#")+1)), d={};
+  for(const [k,id] of Object.entries(LINK_KEYS))d[id]=q.get(k)||"";
+  return d;
 }
 function data(){const d={};ids.forEach(i=>d[i]=el(i).value.trim());return d}
 function tagText(d){
@@ -283,20 +301,19 @@ function render(){
   el("pCall").href=tel?("tel:"+tel):"#";
   el("pCall").textContent=tel?("Call "+d.ecphone):"Call emergency contact";
   const t=tagText(d);el("tagtext").textContent=t;
-  const url=checkUrl(d.url);
-  el("linkline").hidden=el("copylink").hidden=el("pMore").hidden=!url;
-  el("linkline").textContent="+ link record: "+url;
+  const url=checkUrl(d.url), link=cardLink(d,url);
+  el("pMore").hidden=!url;
+  el("linkline").textContent="Link record (written first): "+link;
   el("pMore").href=url||"#";
-  el("pToast").textContent="NFC tag scanned · "+(url?"Text + link":"Text record");
-  const n=tagBytes(t,url);
+  el("pToast").textContent="NFC tag tapped · opens MEDIGUARD";
+  const n=tagBytes(t,link);
   el("barfill").style.width=Math.min(100,n/TAG216*100)+"%";
   el("barfill").style.background=n>TAG216?"var(--red)":"var(--ok)";
-  const fits213=n<=TAG213?"also fits a cheap NTAG213":"too big for NTAG213 ("+TAG213+" bytes)";
   el("metertext").innerHTML="";
-  const b=document.createElement("b");b.textContent=n+" / "+TAG216+" bytes"+(url?" (text + link)":"");if(n>TAG216)b.className="over";
-  el("metertext").append(b,document.createTextNode(n>TAG216?" · too long for NTAG216, shorten the medicines or notes":" · fits NTAG216 · "+fits213));
+  const b=document.createElement("b");b.textContent=n+" / "+TAG216+" bytes (link + text)";if(n>TAG216)b.className="over";
+  el("metertext").append(b,document.createTextNode(n>TAG216?" · too long for NTAG216, shorten the medicines or notes":" · fits NTAG216"));
   el("nfcwrite").disabled=n>TAG216;
-  try{localStorage.setItem("mediguard-draft",JSON.stringify(d))}catch(e){}
+  try{sessionStorage.setItem("mediguard-draft",JSON.stringify(d))}catch(e){} // cleared when the tab closes, so the next phone user can't see it
 }
 function fill(d){ids.forEach(i=>el(i).value=d[i]||"");render()}
 ids.forEach(i=>el(i).addEventListener("input",render));
@@ -310,8 +327,9 @@ el("copy").addEventListener("click",async()=>{
   catch(e){const r=document.createRange();r.selectNodeContents(el("tagtext"));const s=getSelection();s.removeAllRanges();s.addRange(r);el("copied").textContent="Text selected. Press Ctrl+C (or long-press → Copy)."}
 });
 el("copylink").addEventListener("click",async()=>{
-  try{await navigator.clipboard.writeText(el("url").value.trim());el("copied").textContent="Link copied. In NFC Tools add a second record: URL / URI."}
-  catch(e){el("url").select();el("copied").textContent="Link selected in the field. Press Ctrl+C (or long-press → Copy)."}
+  const link=cardLink(data(),checkUrl(el("url").value.trim()));
+  try{await navigator.clipboard.writeText(link);el("copied").textContent="Link copied. In NFC Tools add it FIRST as a URL / URI record, then the text."}
+  catch(e){el("copied").textContent="Couldn't copy. Long-press the link above to copy it."}
 });
 
 /* ---------- The detailed profile page (one HTML file per patient, hosted online) ---------- */
@@ -363,23 +381,25 @@ ${row("Other information",d.more)}
 <footer>Last updated ${today}. Made with MEDIGUARD. Always confirm details with the patient or family when you can.</footer>
 </main></body></html>`;
 }
-// File name: from the link if one is set, otherwise the patient's name plus random letters (hard to guess)
+// File name: from the link if one is set, otherwise the patient's name plus 8 random hex letters
+// (stops two patients clashing; it does NOT hide the file on a public repository)
 function profileFileName(d){
   const last=(d.url.split(/[?#]/)[0].split("/").pop()||"");
   if(/\.html?$/i.test(last))return last;
   const slug=(d.name||"patient").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"patient";
-  return slug+"-"+Math.random().toString(36).slice(2,8)+".html";
+  const rand=[...crypto.getRandomValues(new Uint8Array(4))].map(b=>b.toString(16).padStart(2,"0")).join("");
+  return slug+"-"+rand+".html";
 }
 el("pagePreview").addEventListener("click",()=>{
-  const blob=new Blob([profileHTML(data())],{type:"text/html"});
-  window.open(URL.createObjectURL(blob),"_blank");
+  const href=URL.createObjectURL(new Blob([profileHTML(data())],{type:"text/html"}));
+  window.open(href,"_blank");setTimeout(()=>URL.revokeObjectURL(href),60000); // free the memory once the tab has loaded it
 });
 el("pageSave").addEventListener("click",()=>{
   const d=data(),file=profileFileName(d);
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([profileHTML(d)],{type:"text/html"}));
-  a.download=file;document.body.append(a);a.click();a.remove();
-  el("pagemsg").textContent=d.url?("Saved "+file+". Upload it so it is at "+d.url):("Saved "+file+". Upload it, then paste its address into the link field, e.g. https://your-team.github.io/mediguard/"+file);
+  a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  el("pagemsg").textContent=d.url?("Saved "+file+". Upload it so it is at "+d.url):("Saved "+file+". Upload it, then paste its address into the link field: "+SITE+file);
 });
 
 /* ---------- Reading the tag text back into fields (the reverse of tagText) ---------- */
@@ -417,15 +437,15 @@ function nfcError(e,action){
   else nfcSay("Could not "+action+" the tag: "+e.message,"bad");
 }
 async function nfcWrite(){
-  const t=el("tagtext").textContent, url=checkUrl(el("url").value.trim());
-  if(tagBytes(t,url)>TAG216){nfcSay("Too much for the tag. Shorten the text or the link first.","bad");return}
-  const records=[{recordType:"text",lang:"en",data:t}]; // text first: the offline basics
-  if(url)records.push({recordType:"url",data:url});      // then the link to the full profile
+  const t=el("tagtext").textContent, link=cardLink(data(),checkUrl(el("url").value.trim()));
+  if(tagBytes(t,link)>TAG216){nfcSay("Too much for the tag. Shorten the medicines or notes first.","bad");return}
+  // Phones act on the FIRST record: the link opens MEDIGUARD. The text stays as a backup for NFC reader apps.
+  const records=[{recordType:"url",data:link},{recordType:"text",lang:"en",data:t}];
   const ctl=nfcStart();
   nfcSay("Hold the sticker against the back of the phone…","wait");
   try{
     await new NDEFReader().write({records},{signal:ctl.signal});
-    nfcSay("Written"+(url?" (text + link)":"")+". Tap the sticker with another phone to check it.","good");
+    nfcSay("Written (link + text). Tap the sticker with another phone to check it.","good");
   }catch(e){nfcError(e,"write")}
   nfcEnd(ctl);
 }
@@ -435,15 +455,19 @@ async function nfcRead(){
   const reader=new NDEFReader();
   reader.onreading=ev=>{
     ctl.abort();nfcEnd(ctl); // one read is enough
-    const rec=[...ev.message.records].find(r=>r.recordType==="text");
-    if(!rec){nfcSay("That tag has no text on it.","bad");return}
-    const text=new TextDecoder(rec.encoding||"utf-8").decode(rec.data);
-    const d=parseTag(text);
-    if(!d){nfcSay("This tag has text but it is not a MEDIGUARD ID: "+text.slice(0,80),"bad");return}
-    const link=[...ev.message.records].find(r=>r.recordType==="url");
-    if(link)d.url=new TextDecoder().decode(link.data);
-    fill(d); // the detailed fields are not on the tag, so they are cleared; open the link to see them
-    nfcSay("Tag read. The form and phone preview now show what is on it"+(d.name?" ("+d.name+")":"")+(link?", including the profile link":"")+".","good");
+    const recs=[...ev.message.records];
+    const rec=recs.find(r=>r.recordType==="text"), link=recs.find(r=>r.recordType==="url");
+    const text=rec?new TextDecoder(rec.encoding||"utf-8").decode(rec.data):"";
+    const u=link?new TextDecoder().decode(link.data):"";
+    const card=linkFields(u);
+    const d=parseTag(text)||card; // a tag written with only the link still works
+    if(!d){nfcSay(text||u?"This tag is not a MEDIGUARD ID: "+(text||u).slice(0,80):"That tag is empty.","bad");return}
+    d.url=card?card.url:"";
+    // The detailed fields aren't on the tag: keep the ones typed for this same patient, clear them for anyone else
+    const keep=d.name&&d.name===el("name").value.trim()?data():{};
+    detailIds.forEach(i=>d[i]=keep[i]||"");
+    fill(d);
+    nfcSay("Tag read. The form and phone preview now show what is on it"+(d.name?" ("+d.name+")":"")+(d.url?", including the profile link":"")+".","good");
   };
   reader.onreadingerror=()=>nfcSay("Couldn't read that tag. Hold it still and try again.","bad");
   try{await reader.scan({signal:ctl.signal})} // resolves once scanning has started
@@ -457,7 +481,10 @@ if("NDEFReader" in window){
   el("nfcbtns").hidden=true;el("nfchelp").hidden=true;el("nfcnone").hidden=false;
 }
 
-let saved=null;try{saved=JSON.parse(localStorage.getItem("mediguard-draft")||"null")}catch(e){}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js"); // saves the pages on the phone for offline taps
+
+try{localStorage.removeItem("mediguard-draft")}catch(e){} // wipe drafts that older versions kept forever
+let saved=null;try{saved=JSON.parse(sessionStorage.getItem("mediguard-draft")||"null")}catch(e){}
 fill(saved&&saved.name?saved:samples[0]);
 }
 </script>
