@@ -44,34 +44,48 @@ h2{font-size:18px;margin:22px 2px 10px}
   <a class="btn call" id="call" hidden></a>
   <a class="btn report" id="report" target="_blank" rel="noopener" hidden>Open medical report (needs internet)</a>
   <div id="moreWrap" hidden><h2>More details</h2><div class="sec" id="more"></div></div>
-  <p class="status">Stored on the band itself. Works without internet.</p>
+  <p class="status" id="status">Stored on the band itself. Works without internet.</p>
 </main>
 <script>
 {
 const el=id=>document.getElementById(id);
-// Same short names as LINK_KEYS in index.html (test.html checks they match)
-const q=new URLSearchParams(location.hash.slice(1));
-const show=(id,val)=>{el(id).textContent=val;const w=el(id+"Wrap");if(w)w.hidden=!val};
-if(q.get("n")){el("n").textContent=q.get("n");document.title="MEDIGUARD · "+q.get("n")}
-el("b").textContent=q.get("b")||"-";
-show("a",q.get("a")?"Age "+q.get("a"):"");
-el("al").textContent=q.get("al")||"None known";
-show("r",q.get("r")||"");show("c",q.get("c")||"");show("m",q.get("m")||"");show("no",q.get("no")||"");
-const ep=q.get("ep")||"";
-show("ec",[q.get("en"),ep].filter(Boolean).join(" · "));
-const tel=ep.replace(/[^\d+]/g,"");
-if(tel){el("call").href="tel:"+tel;el("call").textContent="Call "+ep;el("call").hidden=false}
-// Medical report: https links only, so a fake tag can't slip in a "javascript:" link
-const rp=q.get("rp")||"";
-if(/^https:\/\//i.test(rp)){el("report").href=rp;el("report").hidden=false}
-// The longer details, in the order a doctor needs them
+const API="https://mediguard-inky.vercel.app/api/"; // same as in index.html
 const DETAILS=[["s","Full medicine schedule"],["h","Past surgeries and hospital stays"],["d","Family doctor"],
   ["ho","Preferred hospital"],["v","Vaccinations"],["i","Insurance company"],["x","Other information"]];
-for(const [k,label] of DETAILS){
-  if(!q.get(k))continue;
-  const row=document.createElement("div"),s=document.createElement("span"),b=document.createElement("b");
-  row.className="kv";row.id="d-"+k;s.textContent=label;b.textContent=q.get(k); // textContent: a tag can't inject code
-  row.append(s,b);el("more").append(row);el("moreWrap").hidden=false;
+const show=(id,val)=>{el(id).textContent=val;const w=el(id+"Wrap");if(w)w.hidden=!val};
+// Draws one patient. p uses the same short names as LINK_KEYS in index.html (test.html checks they match).
+function draw(p){
+  el("n").textContent=p.n||"No details on this link";if(p.n)document.title="MEDIGUARD · "+p.n;
+  el("b").textContent=p.b||"-";
+  show("a",p.a?"Age "+p.a:"");
+  el("al").textContent=p.al||"None known";
+  show("r",p.r||"");show("c",p.c||"");show("m",p.m||"");show("no",p.no||"");
+  const ep=p.ep||"", tel=ep.replace(/[^\d+]/g,"");
+  show("ec",[p.en,ep].filter(Boolean).join(" · "));
+  el("call").hidden=!tel;if(tel){el("call").href="tel:"+tel;el("call").textContent="Call "+ep}
+  // Medical report: https links only, so a fake tag can't slip in a "javascript:" link
+  const ok=/^https:\/\//i.test(p.rp||"");el("report").hidden=!ok;if(ok)el("report").href=p.rp;
+  el("more").textContent="";
+  for(const [k,label] of DETAILS){
+    if(!p[k])continue;
+    const row=document.createElement("div"),s=document.createElement("span"),b=document.createElement("b");
+    row.className="kv";row.id="d-"+k;s.textContent=label;b.textContent=p[k]; // textContent: a tag can't inject code
+    row.append(s,b);el("more").append(row);
+  }
+  el("moreWrap").hidden=!el("more").children.length;
+}
+// 1. Straight away, from the link itself: works offline
+const q=new URLSearchParams(location.hash.slice(1));
+draw(Object.fromEntries(q));
+// 2. If the band has an online Record ID: fetch the newest version (it may have been edited since the band was written)
+const id=q.get("id");
+if(/^[A-Za-z0-9]{10}$/.test(id||"")){
+  el("status").textContent="Checking for newer details online…";
+  const stop=new AbortController();setTimeout(()=>stop.abort(),6000); // works on older iPhones too
+  fetch(API+"patient?id="+id,{signal:stop.signal})
+    .then(r=>r.ok?r.json():Promise.reject())
+    .then(p=>{draw(p);el("status").textContent="Latest details from the online record (saved "+(p.updated||"").slice(0,10)+")."})
+    .catch(()=>{el("status").textContent="Offline: showing the details stored on the band. They may be older than the online record."});
 }
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 }
