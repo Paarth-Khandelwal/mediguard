@@ -165,6 +165,17 @@ button:disabled{opacity:.45;cursor:not-allowed}
           <div><label for="insurance">Insurance company</label><input id="insurance" maxlength="80" placeholder="e.g. Star Health (no policy number)"></div>
         </div>
         <div><label for="more">Anything else a doctor should know</label><textarea id="more" maxlength="600" placeholder="e.g. Pregnant (24 weeks), fainting episodes, implants"></textarea></div>
+        <div class="nfc">
+          <h3>Medical report <small style="font-weight:400;color:var(--mute)">(PDF or photo, opened online)</small></h3>
+          <div class="row">
+            <div><label for="reportfile">Report file <small>(up to 4 MB)</small></label><input id="reportfile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"></div>
+            <div><label for="teampw">Team password</label><input id="teampw" type="password" autocomplete="off"></div>
+          </div>
+          <div class="btns"><button class="primary" id="upload" type="button">Upload report</button></div>
+          <div class="nfcmsg" id="uploadmsg" aria-live="polite"></div>
+          <div><label for="report">Report link <small>(filled in after upload, or paste a Google Drive share link)</small></label><input id="report" inputmode="url" maxlength="300" placeholder="https://…"></div>
+          <p class="note" style="margin:0">Anyone who taps the band can open this report. Use made-up sample reports for demos.</p>
+        </div>
       </div>
     </section>
     <section style="display:grid;gap:14px;align-content:start">
@@ -222,7 +233,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 {
 // Basics (also written as plain text) and details (only inside the link)
 const tagIds=["name","age","blood","allergies","conditions","meds","ecname","ecphone","notes"];
-const detailIds=["reactions","history","schedule","doctor","hospital","vaccines","insurance","more"];
+const detailIds=["reactions","history","schedule","doctor","hospital","vaccines","insurance","more","report"];
 const ids=[...tagIds,...detailIds];
 const el=id=>document.getElementById(id);
 const samples=[
@@ -246,7 +257,7 @@ function tagBytes(text,url){
 const SITE="https://paarth-khandelwal.github.io/mediguard/";
 // Short names used in the link (they save tag bytes). t.html reads the same names; test.html checks both match.
 const LINK_KEYS={n:"name",a:"age",b:"blood",al:"allergies",c:"conditions",m:"meds",no:"notes",en:"ecname",ep:"ecphone",
-  r:"reactions",h:"history",s:"schedule",d:"doctor",ho:"hospital",v:"vaccines",i:"insurance",x:"more"};
+  r:"reactions",h:"history",s:"schedule",d:"doctor",ho:"hospital",v:"vaccines",i:"insurance",x:"more",rp:"report"};
 // The detailed link: t.html with every field after "#". The part after "#" never leaves the phone, so no server sees it.
 function cardLink(d){
   const q=new URLSearchParams();
@@ -323,6 +334,26 @@ el("copy").addEventListener("click",()=>copy(tagText(data()),"copied","Text copi
 el("copylink").addEventListener("click",()=>copy(cardLink(data()),"copied","Link copied. In NFC Tools add it as the FIRST record: URL / URI."));
 el("copylink2").addEventListener("click",()=>copy(cardLink(data()),"copied2","Detailed link copied. Paste it anywhere to share or open it."));
 el("openlink").addEventListener("click",()=>window.open(cardLink(data()),"_blank","noopener"));
+
+/* ---------- Medical report: upload to Vercel Blob (api/upload.js), then its link goes inside the detailed link ---------- */
+const UPLOAD_API="https://mediguard-vercel.vercel.app/api/upload"; // set after the Vercel project is created
+function uploadSay(msg,kind){el("uploadmsg").textContent=msg;el("uploadmsg").className="nfcmsg "+(kind||"")}
+el("upload").addEventListener("click",async()=>{
+  const f=el("reportfile").files[0];
+  if(!f){uploadSay("Choose a PDF or photo first.","bad");return}
+  if(f.size>4*1024*1024){uploadSay("That file is over 4 MB. Take a smaller photo or compress the PDF.","bad");return}
+  if(!el("teampw").value){uploadSay("Type the team password first.","bad");return}
+  const form=new FormData();form.append("file",f);form.append("password",el("teampw").value);
+  uploadSay("Uploading…","wait");el("upload").disabled=true;
+  try{
+    const res=await fetch(UPLOAD_API,{method:"POST",body:form});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||!j.url)throw new Error(j.error||("server said "+res.status));
+    el("report").value=j.url;render();
+    uploadSay("Uploaded. The report link is now inside the detailed link.","good");
+  }catch(e){uploadSay("Upload failed: "+e.message,"bad")}
+  el("upload").disabled=false;
+});
 
 /* ---------- Reading the tag text back into fields (the reverse of tagText, for old text-only tags) ---------- */
 function parseTag(text){

@@ -23,6 +23,7 @@ h2{font-size:18px;margin:22px 2px 10px}
 #al{font-size:20px}
 .btn{display:block;text-align:center;border-radius:12px;padding:14px;font-weight:700;text-decoration:none;margin-top:12px}
 .call{background:#127a4a;color:#fff}
+.report{background:#fff;color:#a11f1f;border:1.5px solid #d42b2b}
 .status{margin:12px 2px 0;font-size:14px;color:#5b6470}
 [hidden]{display:none!important}
 </style>
@@ -41,6 +42,7 @@ h2{font-size:18px;margin:22px 2px 10px}
     <div class="kv" id="ecWrap" hidden><span>Emergency contact</span><b id="ec"></b></div>
   </div>
   <a class="btn call" id="call" hidden></a>
+  <a class="btn report" id="report" target="_blank" rel="noopener" hidden>Open medical report (needs internet)</a>
   <div id="moreWrap" hidden><h2>More details</h2><div class="sec" id="more"></div></div>
   <p class="status">Stored on the band itself. Works without internet.</p>
 </main>
@@ -59,6 +61,9 @@ const ep=q.get("ep")||"";
 show("ec",[q.get("en"),ep].filter(Boolean).join(" · "));
 const tel=ep.replace(/[^\d+]/g,"");
 if(tel){el("call").href="tel:"+tel;el("call").textContent="Call "+ep;el("call").hidden=false}
+// Medical report: https links only, so a fake tag can't slip in a "javascript:" link
+const rp=q.get("rp")||"";
+if(/^https:\/\//i.test(rp)){el("report").href=rp;el("report").hidden=false}
 // The longer details, in the order a doctor needs them
 const DETAILS=[["s","Full medicine schedule"],["h","Past surgeries and hospital stays"],["d","Family doctor"],
   ["ho","Preferred hospital"],["v","Vaccinations"],["i","Insurance company"],["x","Other information"]];
