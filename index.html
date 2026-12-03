@@ -76,6 +76,8 @@ h2{font-size:22px;line-height:1.15;margin:0 0 12px}
 button:disabled{opacity:.45;cursor:not-allowed}
 .phone-in{display:grid;grid-template-columns:minmax(0,6.2em) minmax(0,1fr);gap:6px}
 .phone-in select{padding-right:4px}
+.prefix-in{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
+.prefix-in span{font-weight:700}
 .plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .plist li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 .plist small{color:var(--mute)}
@@ -117,7 +119,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
         <div><label for="conditions">Medical conditions</label><input id="conditions" maxlength="80" placeholder="e.g. Asthma"></div>
         <div><label for="meds">Current medicines</label><textarea id="meds" maxlength="120" placeholder="e.g. Salbutamol inhaler 2 puffs as needed"></textarea></div>
         <div class="row">
-          <div><label for="ecname">Emergency contact <small>(name + relation)</small></label><input id="ecname" maxlength="40" placeholder="e.g. Father - Suresh"></div>
+          <div><label for="ecwho">Emergency contact</label><div class="phone-in"><select id="ecrel" aria-label="Relation to the patient"></select><input id="ecwho" maxlength="34" placeholder="Name, e.g. Suresh Kumar"></div><input id="ecname" type="hidden"></div>
           <div><label for="ecnum">Emergency phone</label><div class="phone-in"><select id="eccc" aria-label="Emergency phone country code"></select><input id="ecnum" inputmode="numeric" maxlength="14" placeholder="98450 12345"></div><input id="ecphone" type="hidden"></div>
         </div>
         <div><label for="notes">Extra notes <small>(optional)</small></label><input id="notes" maxlength="80" placeholder="e.g. Organ donor, uses insulin pump"></div>
@@ -162,7 +164,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
         <div><label for="history">Past surgeries and hospital stays</label><textarea id="history" maxlength="600" placeholder="e.g. 2021 appendix removed, Manipal Hospital"></textarea></div>
         <div><label for="schedule">Full medicine schedule <small>(doses and times)</small></label><textarea id="schedule" maxlength="600" placeholder="e.g. Metformin 500 mg - 8 am and 8 pm after food"></textarea></div>
         <div class="row">
-          <div><label for="doctor">Family doctor's name</label><input id="doctor" maxlength="60" placeholder="e.g. Dr. Anita Rao"></div>
+          <div><label for="docwho">Family doctor's name</label><div class="prefix-in"><span>Dr.</span><input id="docwho" maxlength="56" placeholder="Anita Rao"></div><input id="doctor" type="hidden"></div>
           <div><label for="docnum">Family doctor's phone</label><div class="phone-in"><select id="doccc" aria-label="Doctor's phone country code"></select><input id="docnum" inputmode="numeric" maxlength="14" placeholder="80 2345 6789"></div><input id="docphone" type="hidden"></div>
         </div>
         <div><label for="hospital">Preferred hospital</label><input id="hospital" maxlength="80" placeholder="e.g. Apollo, Bannerghatta Road"></div>
@@ -321,7 +323,11 @@ function tagRecords(d){
 const shareLink=d=>d.pid?SITE+"t.html#id="+d.pid:cardLink(d);
 function render(){
   if(/\D/.test(el("age").value))el("age").value=el("age").value.replace(/\D/g,""); // age: digits only, also when pasted
-  if(/[\d+]/.test(el("doctor").value))el("doctor").value=el("doctor").value.replace(/[\d+]/g,""); // doctor's name: no phone digits (they go in the phone box)
+  if(/[\d+]/.test(el("docwho").value))el("docwho").value=el("docwho").value.replace(/[\d+]/g,""); // doctor's name: no phone digits (they go in the phone box)
+  // "Dr." is added automatically; a typed "Dr." is not doubled
+  const dn=el("docwho").value.trim().replace(/^dr\.?\s*/i,"");el("doctor").value=dn?"Dr. "+dn:"";
+  // Emergency contact = relation + name, joined with " - " automatically ("Father - Suresh Kumar")
+  el("ecname").value=[el("ecrel").value,el("ecwho").value.trim()].filter(Boolean).join(" - ");
   for(const [hidden,[cc,num]] of Object.entries(PHONES)){
     const v=el(num).value;if(/[^\d ]/.test(v))el(num).value=v.replace(/[^\d ]/g,""); // phone: digits and spaces only
     const n=el(num).value.trim();el(hidden).value=n?el(cc).value+" "+n:"";
@@ -362,7 +368,18 @@ function splitPhone(hidden){
   if(m&&COUNTRY_CODES.some(([c])=>c===m[1])){el(cc).value=m[1];el(num).value=m[2]}
   else{el(cc).value="+91";el(num).value=v.replace(/[^\d ]/g,"")}
 }
-function fill(d){ids.forEach(i=>el(i).value=d[i]||"");Object.keys(PHONES).forEach(splitPhone);render()}
+// Relation picker; "Relation" (empty) means none chosen
+const RELATIONS=["Father","Mother","Husband","Wife","Son","Daughter","Brother","Sister","Guardian","Friend","Other"];
+el("ecrel").append(new Option("Relation",""),...RELATIONS.map(r=>new Option(r,r)));
+// Split a stored "Father - Suresh Kumar" back into the picker and the name box (unknown relation: keep it all as the name)
+function splitContact(){
+  const v=el("ecname").value, i=v.indexOf(" - "), rel=i<0?"":v.slice(0,i);
+  if(RELATIONS.includes(rel)){el("ecrel").value=rel;el("ecwho").value=v.slice(i+3)}
+  else{el("ecrel").value="";el("ecwho").value=v}
+}
+function fill(d){ids.forEach(i=>el(i).value=d[i]||"");Object.keys(PHONES).forEach(splitPhone);splitContact();
+  el("docwho").value=el("doctor").value.replace(/^dr\.?\s*/i,"");render()} // the box shows the name without "Dr."
+el("ecrel").addEventListener("change",render);el("ecwho").addEventListener("input",render);el("docwho").addEventListener("input",render);
 ids.forEach(i=>el(i).addEventListener("input",render));
 for(const [cc,num] of Object.values(PHONES)){el(cc).addEventListener("change",render);el(num).addEventListener("input",render)}
 document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>fill(samples[+b.dataset.p])));

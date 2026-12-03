@@ -94,9 +94,24 @@ function setField(b,f,id,v){f(id).value=v;f(id).dispatchEvent(new Event("input")
   {const full=(await cardFor(d=>d.querySelector('[data-p="0"]').click())).link;
    const {link}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();f("pid").value="Ab3dE5gH7k";setField(d,f,"name","Ravi Kumar")});
    check("saved patient's tag link is at least 150 characters shorter",full.length-link.length>=150,true);}
+  // 7d. Emergency contact: relation picker + name, joined with " - " automatically
+  {const {b,c}=await cardFor((d,f)=>{d.getElementById("clear").click();setField(d,f,"name","Anu Rao");f("ecrel").value="Mother";setField(d,f,"ecwho","Asha Rao")});
+   check("relation and name joined automatically",b("ecname").value,"Mother - Asha Rao");
+   check("card shows relation - name",c("ec").textContent,"Mother - Asha Rao");}
+  {const {b}=await cardFor(d=>d.querySelector('[data-p="0"]').click());
+   check("sample's relation shows in the picker",b("ecrel").value+" | "+b("ecwho").value,"Father | Suresh Kumar");}
+  {const {b}=await cardFor((d,f)=>{d.getElementById("clear").click();setField(d,f,"ecwho","Neighbour Ramesh")});
+   check("name only, no relation: no stray dash",b("ecname").value,"Neighbour Ramesh");}
   // 7c. Doctor's name box drops digits (phone numbers belong in the phone box)
-  {const {b}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();setField(d,f,"doctor","Dr. Rao +91 80 2345")});
-   check("doctor's name has no digits",b("doctor").value,"Dr. Rao   ");}
+  {const {b}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();setField(d,f,"docwho","Rao +91 80 2345")});
+   check("doctor's name has no digits, Dr. added",b("doctor").value,"Dr. Rao");}
+  {const {b,row}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();setField(d,f,"docwho","dr. Anita Rao")});
+   check("typed Dr. is not doubled",b("doctor").value,"Dr. Anita Rao");
+   check("card shows Dr. name",row("doctor"),"Dr. Anita Rao");}
+  {const {b}=await cardFor(d=>d.querySelector('[data-p="0"]').click());
+   check("sample doctor shows without Dr. in the box",b("docwho").value,"Anita Rao");}
+  {const {b}=await cardFor((d,f)=>{d.getElementById("clear").click();setField(d,f,"name","Anu Rao")});
+   check("no doctor typed: no lone Dr.",b("doctor").value,"");}
   // 8. Card with a Record ID but no reachable database: still shows the band's details
   {C.src="t.html?r=off#n=Offline+Test&al=Latex&id=Ab3dE5gH7k";await loaded(C);
    await new Promise(r=>setTimeout(r,7000)); // give the online check time to fail
