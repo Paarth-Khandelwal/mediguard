@@ -199,7 +199,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
         <h3>Online record <small style="font-weight:400;color:var(--mute)">(database, team only)</small></h3>
         <div><label for="teampw">Team password</label><input id="teampw" type="password" autocomplete="off"></div>
         <div><label for="pid">Record ID</label><input id="pid" readonly placeholder="Given the first time you save"></div>
-        <div class="btns"><button class="primary" id="dbsave" type="button">Save to database</button><button id="dblist" type="button">Show all patients</button></div>
+        <div class="btns"><button class="primary" id="dbsave" type="button">Save to database</button><button id="dblist" type="button">Show all patients</button><button id="menucheck" type="button">Check a restaurant menu</button></div>
         <div class="nfcmsg" id="dbmsg" aria-live="polite"></div>
         <ul class="plist" id="dblistout"></ul>
         <p class="note" style="margin:0">Saving again with the same Record ID updates it: a tap (with internet) then shows the new details, with no need to rewrite the band. Details too long for the sticker are fine once saved here.</p>
@@ -453,6 +453,12 @@ el("dbsave").addEventListener("click",async()=>{
                :"Updated. A tap with internet now shows these details; no need to rewrite the band unless the basics changed.","good");
   }catch(e){dbSay("Save failed: "+e.message,"bad")}
   el("dbsave").disabled=false;
+});
+// Menu check works from the online record, so the patient must be saved first
+el("menucheck").addEventListener("click",()=>{
+  const pid=el("pid").value;
+  if(!pid){dbSay("Save the patient to the database first: the menu check reads their saved allergies.","bad");return}
+  window.open("menu.html#id="+pid,"_blank","noopener");
 });
 el("dblist").addEventListener("click",async()=>{
   dbSay("Loading the patient list…","wait");el("dblistout").innerHTML="";

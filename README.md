@@ -21,6 +21,7 @@ the patient's name, blood group, **allergies**, conditions, medicines and emerge
 |---|---|
 | `index.html` | Tag Builder: type a patient's details, get the detailed link, write or read the sticker (Chrome on Android) |
 | `t.html` | The card a tapped band (or the detailed link) opens |
+| `menu.html` + `api/menu.js` | Menu check: photo of a restaurant menu → each dish marked Avoid / Check with staff / No known risk for that patient (Google Gemini free tier; only the photo and the allergies, conditions and medicines are sent; 20 checks per patient per day) |
 | `sw.js` | Saves the app on the phone so the card opens with no internet |
 | `manifest.json`, `icon-*.png` | Lets the site be installed on the home screen like an app |
 | `test.html` | Open it to check every field reaches the tapped card (should say "All tests passed") |
