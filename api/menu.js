@@ -6,7 +6,7 @@
 import { redis, reply } from "./_db.js";
 
 // Free-tier model with image input; change it in Vercel's settings (GEMINI_MODEL) if Google retires it
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash"; // lite missed hidden triggers in testing
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"; // 3.8-flash judged better but took 50-110 s per menu
 const DAILY_LIMIT = 20;            // menu scans per patient per day, so nobody can use up the free quota
 const MAX_IMAGE = 4 * 1024 * 1024; // base64 characters; the page shrinks photos to well under this
 const VERDICTS = ["avoid", "check", "ok"];
@@ -65,9 +65,7 @@ export async function POST(request) {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
-    // low thinking: default thinking took ~2 minutes per menu
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt(p) }, { inline_data: { mime_type: body.mime, data: body.image } }] }],
-      generationConfig: { thinkingConfig: { thinkingLevel: "low" } } }),
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt(p) }, { inline_data: { mime_type: body.mime, data: body.image } }] }] }),
     signal: AbortSignal.timeout(50000),
   }).catch(() => null);
   if (!res) return reply({ error: "The AI took too long. Try again, or a clearer photo." }, 504);
