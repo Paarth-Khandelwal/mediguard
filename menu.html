@@ -58,6 +58,8 @@ else fetch(API+"patient?id="+id).then(r=>r.ok?r.json():Promise.reject()).then(p=
 // Shrink the photo to at most 1600 px wide as JPEG: phone photos are 3–10 MB, this makes them about 0.3 MB
 el("photo").addEventListener("change",()=>{
   const f=el("photo").files[0];if(!f)return;
+  // Forget the old photo and its results first, so a quick tap on Check can never send the previous menu
+  photo=null;el("check").disabled=true;el("resultsBox").hidden=true;el("preview").hidden=true;say("Preparing the photo…","wait");
   const img=new Image();img.onload=()=>{
     const k=Math.min(1,1600/Math.max(img.width,img.height)), c=document.createElement("canvas");
     c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
