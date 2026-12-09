@@ -3,22 +3,13 @@
 // Privacy: only the menu photo plus allergies, reactions, conditions and medicines go to Google: no name, phone or ID.
 //   POST {id, image: "<base64 JPEG>", mime: "image/jpeg"}  (sent as text/plain JSON: one simple request, no preflight)
 
-const SITE = "https://paarth-khandelwal.github.io"; // only our own pages may call this
-const DB_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const DB_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+import { redis, reply } from "./_db.js";
+
 // Free-tier model with image input; change it in Vercel's settings (GEMINI_MODEL) if Google retires it
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const DAILY_LIMIT = 20;            // menu scans per patient per day, so nobody can use up the free quota
 const MAX_IMAGE = 4 * 1024 * 1024; // base64 characters; the page shrinks photos to well under this
 const VERDICTS = ["avoid", "check", "ok"];
-
-async function redis(...command) {
-  const res = await fetch(DB_URL, { method: "POST", headers: { Authorization: "Bearer " + DB_TOKEN }, body: JSON.stringify(command) });
-  const out = await res.json();
-  if (out.error) throw new Error(out.error);
-  return out.result;
-}
-const reply = (body, status = 200) => Response.json(body, { status, headers: { "Access-Control-Allow-Origin": SITE } });
 
 function prompt(p) {
   const line = (label, v) => `${label}: ${v || "none recorded"}`;
