@@ -196,7 +196,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <div class="copied" id="copied2" aria-live="polite"></div>
       <p class="note">Anyone who has the link or taps the band can read it, so never put Aadhaar, policy or bank numbers in it.</p>
       <div class="nfc">
-        <h3>Online record <small style="font-weight:400;color:var(--mute)">(database, team only)</small></h3>
+        <h3>Online record <small style="font-weight:400;color:var(--mute)">(database, team only · <a href="admin.html">Admin portal</a>)</small></h3>
         <div><label for="teampw">Team password</label><input id="teampw" type="password" autocomplete="off"></div>
         <div><label for="pid">Record ID</label><input id="pid" readonly placeholder="Given the first time you save"></div>
         <div><label for="ppin">Patient PIN <small>(6 digits, for the patient's login page; leave empty to keep the current one)</small></label><input id="ppin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="e.g. 482915"></div>
@@ -558,6 +558,11 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js"); // sa
 try{localStorage.removeItem("mediguard-draft")}catch(e){} // wipe drafts that older versions kept forever
 let saved=null;try{saved=JSON.parse(sessionStorage.getItem("mediguard-draft")||"null")}catch(e){}
 fill(saved&&saved.name?saved:samples[0]);
+// Opened from the admin portal: team password from this tab's login, then "#edit=ID" loads that patient, "#new" starts empty
+try{const pw=sessionStorage.getItem("mg-team");if(pw)el("teampw").value=pw}catch(e){}
+const want=new URLSearchParams(location.hash.slice(1));
+if(/^[A-Za-z0-9]{10}$/.test(want.get("edit")||"")){dbLoad(want.get("edit"));el("teampw").scrollIntoView({block:"center"})}
+else if(want.has("new"))fill({});
 }
 </script>
 </body>
