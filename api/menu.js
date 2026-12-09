@@ -65,8 +65,12 @@ export async function POST(request) {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt(p) }, { inline_data: { mime_type: body.mime, data: body.image } }] }] }),
-  });
+    // low thinking: default thinking took ~2 minutes per menu
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt(p) }, { inline_data: { mime_type: body.mime, data: body.image } }] }],
+      generationConfig: { thinkingConfig: { thinkingLevel: "low" } } }),
+    signal: AbortSignal.timeout(50000),
+  }).catch(() => null);
+  if (!res) return reply({ error: "The AI took too long. Try again, or a clearer photo." }, 504);
   const out = await res.json().catch(() => ({}));
   if (!res.ok) {
     const quota = res.status === 429;
