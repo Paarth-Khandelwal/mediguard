@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>MEDIGUARD Admin</title>
+<meta name="theme-color" content="#d42b2b">
+<style>
+/* Team portal: log in with the team password, see every patient, open one in the builder */
+body{margin:0;background:#f6f7f9;color:#111418;font:16px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+.top{background:#111418;color:#fff;border-radius:16px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top b{font-size:19px}.top span{font-size:14px;opacity:.8}
+.box{background:#fff;border:1px solid #e3e6ea;border-radius:16px;padding:16px;margin-top:12px;display:grid;gap:12px}
+label{font-weight:700;font-size:14px;display:block;margin-bottom:4px}
+input{width:100%;box-sizing:border-box;font:16px/1.4 system-ui,sans-serif;border:1.5px solid #d5d9df;border-radius:10px;padding:10px 12px;min-height:44px}
+input:focus{outline:3px solid rgba(212,43,43,.35);border-color:#d42b2b}
+.btn{display:inline-block;text-align:center;border-radius:10px;padding:10px 14px;font:700 15px system-ui,sans-serif;border:1.5px solid #d5d9df;background:#fff;color:#111418;cursor:pointer;text-decoration:none;min-height:44px;box-sizing:border-box}
+.red{background:#d42b2b;border-color:#d42b2b;color:#fff}
+.btn:disabled{opacity:.5}
+.msg{font-weight:700;font-size:15px;min-height:1.2em}.msg.bad{color:#a11f1f}.msg.good{color:#127a4a}.msg.wait{color:#b35c00}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.bar input{flex:1;min-width:200px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:#5b6470;font-weight:700;padding:8px;border-bottom:1.5px solid #e3e6ea}
+td{padding:8px;border-bottom:1px solid #eef0f3;vertical-align:middle}
+td.acts{display:flex;gap:6px;flex-wrap:wrap}
+td.acts .btn{padding:6px 10px;min-height:36px;font-size:14px}
+.tag{font-size:12px;font-weight:700;color:#8a5300;background:#fff4e0;border-radius:999px;padding:2px 8px;white-space:nowrap}
+code{font-size:13px;color:#5b6470}
+.note{font-size:13px;color:#5b6470;margin:0}
+[hidden]{display:none!important}
+@media(max-width:640px){th:nth-child(2),td:nth-child(2){display:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><b>MEDIGUARD Admin</b><br><span id="sub">Team only</span></div><button class="btn" id="logout" type="button" hidden>Log out</button></div>
+
+  <!-- 1. Log in -->
+  <form class="box" id="loginBox">
+    <div><label for="pw">Team password</label><input id="pw" type="password" autocomplete="current-password"></div>
+    <div><button class="btn red" id="loginBtn" type="submit">Log in</button></div>
+    <div class="msg" id="loginMsg" aria-live="polite"></div>
+    <p class="note">10 wrong tries from one internet connection locks it for 15 minutes.</p>
+  </form>
+
+  <!-- 2. Dashboard -->
+  <div id="dash" hidden>
+    <div class="box">
+      <div class="bar"><input id="search" type="search" placeholder="Search patients by name or ID" aria-label="Search patients"><a class="btn red" id="newBtn" href="index.html#new">New patient</a><button class="btn" id="refresh" type="button">Refresh</button></div>
+      <div class="msg" id="listMsg" aria-live="polite"></div>
+      <table>
+        <thead><tr><th>Patient</th><th>Record ID</th><th>Last updated</th><th>Actions</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="note"><b>Edited by patient</b> means the patient changed their own details from their login page: check them. Patient login page: <code>login.html</code></p>
+    </div>
+  </div>
+</main>
+<script>
+{
+const el=id=>document.getElementById(id);
+const API="https://mediguard-inky.vercel.app/api/"; // same as in index.html
+const say=(id,t,kind)=>{el(id).textContent=t;el(id).className="msg "+(kind||"")};
+let patients=[];
+
+// The team password stays only in this browser tab (sessionStorage): the builder reads it from there, and closing the tab forgets it
+async function list(pw){
+  const res=await fetch(API+"patient",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:"list",password:pw})});
+  const j=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(j.error||("server said "+res.status));
+  return j.patients;
+}
+function draw(){
+  const q=el("search").value.trim().toLowerCase();
+  const shown=patients.filter(p=>!q||p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q));
+  el("rows").textContent="";
+  for(const p of shown){
+    const tr=document.createElement("tr");
+    const name=document.createElement("td"),id=document.createElement("td"),when=document.createElement("td"),acts=document.createElement("td");
+    name.textContent=p.name; // textContent: names can't inject code
+    if(p.by==="patient"){const t=document.createElement("span");t.className="tag";t.textContent="edited by patient";name.append(" ",t)}
+    const code=document.createElement("code");code.textContent=p.id;id.append(code);
+    when.textContent=p.updated?p.updated.slice(0,16).replace("T"," "):"";
+    acts.className="acts";
+    for(const [label,href,newTab] of [["Edit","index.html#edit="+p.id,false],["Card","t.html#id="+p.id,true],["Menu check","menu.html#id="+p.id,true]]){
+      const a=document.createElement("a");a.className="btn";a.textContent=label;a.href=href;if(newTab){a.target="_blank";a.rel="noopener"}acts.append(a);
+    }
+    tr.append(name,id,when,acts);el("rows").append(tr);
+  }
+  say("listMsg",shown.length+" of "+patients.length+" patient(s)"+(q?" match":""),"good");
+}
+async function enter(pw){
+  patients=await list(pw);
+  try{sessionStorage.setItem("mg-team",pw)}catch(e){}
+  el("loginBox").hidden=true;el("dash").hidden=false;el("logout").hidden=false;el("sub").textContent="Logged in · "+patients.length+" patient(s)";
+  draw();
+}
+
+el("loginBox").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!el("pw").value){say("loginMsg","Type the team password.","bad");return}
+  say("loginMsg","Logging in…","wait");el("loginBtn").disabled=true;
+  try{await enter(el("pw").value);el("pw").value="";say("loginMsg","")}
+  catch(err){say("loginMsg",err.message,"bad")}
+  el("loginBtn").disabled=false;
+});
+el("search").addEventListener("input",draw);
+el("refresh").addEventListener("click",async()=>{
+  say("listMsg","Refreshing…","wait");
+  try{patients=await list(sessionStorage.getItem("mg-team")||"");draw()}catch(err){say("listMsg",err.message,"bad")}
+});
+el("logout").addEventListener("click",()=>{
+  try{sessionStorage.removeItem("mg-team")}catch(e){}
+  patients=[];el("rows").textContent="";el("dash").hidden=true;el("logout").hidden=true;el("loginBox").hidden=false;el("sub").textContent="Logged out";
+});
+
+// Coming back in the same tab (e.g. from the builder): stay logged in
+try{const pw=sessionStorage.getItem("mg-team");if(pw)enter(pw).catch(()=>{try{sessionStorage.removeItem("mg-team")}catch(e){}})}catch(e){}
+}
+</script>
+</body>
+</html>

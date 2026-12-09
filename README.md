@@ -21,6 +21,7 @@ the patient's name, blood group, **allergies**, conditions, medicines and emerge
 |---|---|
 | `index.html` | Tag Builder: type a patient's details, get the detailed link, write or read the sticker (Chrome on Android) |
 | `t.html` | The card a tapped band (or the detailed link) opens |
+| `admin.html` | Team portal: log in with the team password, search every patient (shows "edited by patient"), Edit (opens the builder with that patient loaded), Card, Menu check, New patient |
 | `login.html` | Patient portal: log in with Record ID + 6-digit PIN (set by the team when saving), edit your own details, open the menu check and your card. 5 wrong PINs lock that ID for 15 minutes |
 | `api/patient.js`, `api/_db.js` | Patient records (team password or patient PIN; 10 wrong team passwords from one address lock it for 15 minutes) |
 | `tests/api.test.mjs` | Server tests with stand-in database and Google: `npm test` |
