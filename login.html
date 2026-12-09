@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>My MEDIGUARD</title>
+<meta name="theme-color" content="#d42b2b">
+<style>
+/* Patient portal: log in with Record ID + PIN, edit your own details, open the menu check */
+body{margin:0;background:#f6f7f9;color:#111418;font:17px/1.5 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:14px}
+.top{background:#d42b2b;color:#fff;border-radius:16px;padding:14px 16px}
+.top b{font-size:19px}.top div{font-size:14px;opacity:.9}
+.box{background:#fff;border:1px solid #e3e6ea;border-radius:16px;padding:16px;margin-top:12px;display:grid;gap:12px}
+label{font-weight:700;font-size:14px;display:block;margin-bottom:4px}
+label small{font-weight:400;color:#5b6470}
+input,textarea{width:100%;box-sizing:border-box;font:16px/1.4 system-ui,sans-serif;border:1.5px solid #d5d9df;border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{min-height:60px;resize:vertical}
+input:focus,textarea:focus{outline:3px solid rgba(212,43,43,.35);border-color:#d42b2b}
+.btn{display:block;width:100%;box-sizing:border-box;text-align:center;border-radius:12px;padding:14px;font:700 17px system-ui,sans-serif;border:0;cursor:pointer;text-decoration:none}
+.red{background:#d42b2b;color:#fff}.green{background:#127a4a;color:#fff}.plain{background:#fff;color:#111418;border:1.5px solid #d5d9df}
+.btn:disabled{opacity:.5}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.msg{font-weight:700;font-size:15px;min-height:1.2em}.msg.bad{color:#a11f1f}.msg.good{color:#127a4a}.msg.wait{color:#b35c00}
+.allergy{background:#fdecec;border-radius:10px;padding:10px}
+.note{font-size:13px;color:#5b6470;margin:0}
+h2{font-size:17px;margin:6px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><b>My MEDIGUARD</b><div id="hello">Log in to see and update your medical details</div></div>
+
+  <!-- 1. Log in -->
+  <form class="box" id="loginBox">
+    <div><label for="lid">Record ID <small>(10 letters and numbers, from your team)</small></label><input id="lid" maxlength="10" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
+    <div><label for="lpin">PIN <small>(6 digits)</small></label><input id="lpin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></div>
+    <button class="btn red" id="loginBtn" type="submit">Log in</button>
+    <div class="msg" id="loginMsg" aria-live="polite"></div>
+    <p class="note">Forgot your PIN? Ask your MEDIGUARD team to set a new one.</p>
+  </form>
+
+  <!-- 2. Logged in -->
+  <div id="me" hidden>
+    <div class="box">
+      <a class="btn red" id="menuBtn">Check a restaurant menu</a>
+      <a class="btn plain" id="cardBtn" target="_blank" rel="noopener">Open my emergency card</a>
+      <button class="btn plain" id="logout" type="button">Log out</button>
+    </div>
+    <form class="box" id="editBox">
+      <h2>My details</h2>
+      <div><label for="f-n">Full name</label><input id="f-n" maxlength="40"></div>
+      <div class="row">
+        <div><label for="f-a">Age</label><input id="f-a" inputmode="numeric" maxlength="3"></div>
+        <div><label for="f-b">Blood group</label><input id="f-b" maxlength="3" placeholder="e.g. B+"></div>
+      </div>
+      <div class="allergy"><label for="f-al">Allergies <small>(write "None" if you have none)</small></label><input id="f-al" maxlength="80"></div>
+      <div><label for="f-r">Allergy reactions</label><textarea id="f-r" maxlength="400"></textarea></div>
+      <div><label for="f-c">Medical conditions</label><input id="f-c" maxlength="80"></div>
+      <div><label for="f-m">Current medicines</label><textarea id="f-m" maxlength="120"></textarea></div>
+      <div><label for="f-s">Full medicine schedule</label><textarea id="f-s" maxlength="600"></textarea></div>
+      <div class="row">
+        <div><label for="f-en">Emergency contact</label><input id="f-en" maxlength="40" placeholder="Father - Suresh Kumar"></div>
+        <div><label for="f-ep">Emergency phone</label><input id="f-ep" inputmode="tel" maxlength="18" placeholder="+91 98450 12345"></div>
+      </div>
+      <div class="row">
+        <div><label for="f-d">Family doctor</label><input id="f-d" maxlength="60" placeholder="Dr. Anita Rao"></div>
+        <div><label for="f-dp">Doctor's phone</label><input id="f-dp" inputmode="tel" maxlength="18" placeholder="+91 80 2345 6789"></div>
+      </div>
+      <div><label for="f-h">Past surgeries and hospital stays</label><textarea id="f-h" maxlength="600"></textarea></div>
+      <div><label for="f-ho">Preferred hospital</label><input id="f-ho" maxlength="80"></div>
+      <div><label for="f-v">Vaccinations</label><input id="f-v" maxlength="120"></div>
+      <div><label for="f-i">Insurance company</label><input id="f-i" maxlength="80"></div>
+      <div><label for="f-no">Notes on the band</label><input id="f-no" maxlength="80"></div>
+      <div><label for="f-x">Anything else a doctor should know</label><textarea id="f-x" maxlength="600"></textarea></div>
+      <button class="btn green" id="saveBtn" type="submit">Save my changes</button>
+      <div class="msg" id="saveMsg" aria-live="polite"></div>
+      <p class="note">Your emergency card online shows changes at once. The basics written on your band update only when your team writes it again. Test results and scans are added by your team.</p>
+    </form>
+  </div>
+</main>
+<script>
+{
+const el=id=>document.getElementById(id);
+const API="https://mediguard-inky.vercel.app/api/"; // same as in index.html
+// The record's short field names (same as the band link and the database); "rp" (reports) is team-only
+const KEYS=["n","a","b","al","r","c","m","s","en","ep","d","dp","h","ho","v","i","no","x"];
+const say=(id,t,kind)=>{el(id).textContent=t;el(id).className="msg "+(kind||"")};
+let who=null; // {id, pin} while logged in; the PIN stays only in this tab (sessionStorage)
+
+async function post(body){
+  // text/plain keeps it one simple request (no preflight); the server reads the JSON inside
+  const res=await fetch(API+"patient",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)});
+  const j=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(j.error||("server said "+res.status));
+  return j;
+}
+function show(rec){
+  for(const k of KEYS)el("f-"+k).value=rec[k]||"";
+  el("hello").textContent="Hello, "+(rec.n||"there")+(rec.updated?" · last updated "+rec.updated.slice(0,10):"");
+  el("menuBtn").href="menu.html#id="+who.id;el("cardBtn").href="t.html#id="+who.id;
+  el("loginBox").hidden=true;el("me").hidden=false;
+}
+async function login(id,pin){
+  const rec=await post({action:"login",id,pin});
+  who={id,pin};
+  try{sessionStorage.setItem("mg-login",JSON.stringify(who));localStorage.setItem("mg-id",id)}catch(e){}
+  show(rec);
+}
+
+el("loginBox").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const id=el("lid").value.trim(), pin=el("lpin").value.replace(/\D/g,"");
+  if(!/^[A-Za-z0-9]{10}$/.test(id)||pin.length!==6){say("loginMsg","Enter your 10-character Record ID and 6-digit PIN.","bad");return}
+  say("loginMsg","Logging in…","wait");el("loginBtn").disabled=true;
+  try{await login(id,pin);say("loginMsg","")}
+  catch(err){say("loginMsg",err.message,"bad")}
+  el("loginBtn").disabled=false;
+});
+
+// Phones: digits, spaces and a leading + only
+for(const k of ["ep","dp"])el("f-"+k).addEventListener("input",e=>{const v=e.target.value;const c=v.replace(/[^\d+ ]/g,"").replace(/(?!^)\+/g,"");if(c!==v)e.target.value=c});
+el("f-a").addEventListener("input",e=>{if(/\D/.test(e.target.value))e.target.value=e.target.value.replace(/\D/g,"")});
+
+el("editBox").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const rec={};for(const k of KEYS)rec[k]=el("f-"+k).value.trim();
+  if(!rec.n){say("saveMsg","Your name can't be empty.","bad");return}
+  if(!rec.al){say("saveMsg",'Allergies can\'t be empty: write "None" if you have none.',"bad");el("f-al").focus();return}
+  if(rec.d&&!/^dr\.?\s/i.test(rec.d))rec.d="Dr. "+rec.d; // same automatic "Dr." as the team's builder
+  say("saveMsg","Saving…","wait");el("saveBtn").disabled=true;
+  try{
+    const j=await post({action:"update",id:who.id,pin:who.pin,record:rec});
+    el("f-d").value=rec.d;
+    say("saveMsg","Saved ("+j.updated.slice(0,16).replace("T"," ")+"). Your card and menu check now use these details.","good");
+  }catch(err){say("saveMsg","Couldn't save: "+err.message,"bad")}
+  el("saveBtn").disabled=false;
+});
+
+el("logout").addEventListener("click",()=>{
+  try{sessionStorage.removeItem("mg-login")}catch(e){}
+  who=null;for(const k of KEYS)el("f-"+k).value="";el("lpin").value="";
+  el("me").hidden=true;el("loginBox").hidden=false;el("hello").textContent="Logged out.";
+});
+
+// Coming back in the same tab: stay logged in. On this phone: remember the Record ID (never the PIN).
+try{
+  el("lid").value=localStorage.getItem("mg-id")||"";
+  const s=JSON.parse(sessionStorage.getItem("mg-login")||"null");
+  if(s)login(s.id,s.pin).catch(()=>{try{sessionStorage.removeItem("mg-login")}catch(e){}});
+}catch(e){}
+}
+</script>
+</body>
+</html>
