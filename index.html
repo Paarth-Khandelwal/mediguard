@@ -199,6 +199,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
         <h3>Online record <small style="font-weight:400;color:var(--mute)">(database, team only)</small></h3>
         <div><label for="teampw">Team password</label><input id="teampw" type="password" autocomplete="off"></div>
         <div><label for="pid">Record ID</label><input id="pid" readonly placeholder="Given the first time you save"></div>
+        <div><label for="ppin">Patient PIN <small>(6 digits, for the patient's login page; leave empty to keep the current one)</small></label><input id="ppin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="e.g. 482915"></div>
         <div class="btns"><button class="primary" id="dbsave" type="button">Save to database</button><button id="dblist" type="button">Show all patients</button><button id="menucheck" type="button">Check a restaurant menu</button></div>
         <div class="nfcmsg" id="dbmsg" aria-live="polite"></div>
         <ul class="plist" id="dblistout"></ul>
@@ -443,14 +444,16 @@ async function dbLoad(pid){
   }catch(e){dbSay("Couldn't load the online record: "+e.message,"bad")}
 }
 el("dbsave").addEventListener("click",async()=>{
-  const d=data(), isNew=!d.pid;
+  const d=data(), isNew=!d.pid, pin=el("ppin").value.replace(/\D/g,"");
   if(!d.name){dbSay("Type the patient's name first.","bad");return}
+  if(pin&&pin.length!==6){dbSay("The patient PIN must be exactly 6 digits.","bad");return}
   dbSay("Saving…","wait");el("dbsave").disabled=true;
   try{
-    const j=await dbPost({action:"save",id:d.pid,record:toRecord(d)});
-    el("pid").value=j.id;render();
-    dbSay(isNew?"Saved as a new record ("+j.id+"). Now write the tag, so the band carries this Record ID."
-               :"Updated. A tap with internet now shows these details; no need to rewrite the band unless the basics changed.","good");
+    const j=await dbPost({action:"save",id:d.pid,record:toRecord(d),pin:pin||undefined});
+    el("pid").value=j.id;el("ppin").value="";render();
+    const login=j.pinSet?" Patient login: ID "+j.id+" with the PIN you set, at "+SITE+"login.html":j.hasPin?"":" Tip: set a 6-digit Patient PIN so they can log in and use the menu check.";
+    dbSay((isNew?"Saved as a new record ("+j.id+"). Now write the tag, so the band carries this Record ID."
+                :"Updated. A tap with internet now shows these details; no need to rewrite the band unless the basics changed.")+login,"good");
   }catch(e){dbSay("Save failed: "+e.message,"bad")}
   el("dbsave").disabled=false;
 });
@@ -467,7 +470,7 @@ el("dblist").addEventListener("click",async()=>{
     dbSay(patients.length+" patient(s) in the database.","good");
     for(const p of patients){
       const li=document.createElement("li"),who=document.createElement("span"),when=document.createElement("small"),btn=document.createElement("button");
-      who.textContent=p.name;when.textContent=" "+p.updated.slice(0,10);who.append(when); // textContent: names can't inject code
+      who.textContent=p.name;when.textContent=" "+p.updated.slice(0,10)+(p.by==="patient"?" · edited by patient":"");who.append(when); // textContent: names can't inject code
       btn.type="button";btn.textContent="Edit";btn.addEventListener("click",()=>dbLoad(p.id));
       li.append(who,btn);el("dblistout").append(li);
     }

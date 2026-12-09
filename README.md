@@ -21,6 +21,9 @@ the patient's name, blood group, **allergies**, conditions, medicines and emerge
 |---|---|
 | `index.html` | Tag Builder: type a patient's details, get the detailed link, write or read the sticker (Chrome on Android) |
 | `t.html` | The card a tapped band (or the detailed link) opens |
+| `login.html` | Patient portal: log in with Record ID + 6-digit PIN (set by the team when saving), edit your own details, open the menu check and your card. 5 wrong PINs lock that ID for 15 minutes |
+| `api/patient.js`, `api/_db.js` | Patient records (team password or patient PIN; 10 wrong team passwords from one address lock it for 15 minutes) |
+| `tests/api.test.mjs` | Server tests with stand-in database and Google: `npm test` |
 | `menu.html` + `api/menu.js` | Menu check: photo of a restaurant menu → each dish marked Avoid / Check with staff / No known risk for that patient (Google Gemini free tier; only the photo and the allergies, conditions and medicines are sent; 20 checks per patient per day) |
 | `sw.js` | Saves the app on the phone so the card opens with no internet |
 | `manifest.json`, `icon-*.png` | Lets the site be installed on the home screen like an app |
