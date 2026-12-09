@@ -2,21 +2,18 @@
 // The builder sends one PDF or photo plus the team password; we store it in Vercel Blob
 // and send back its link, which then goes inside the patient's detailed link.
 import { put } from "@vercel/blob";
+import { reply, teamCheck } from "./_db.js";
 
-const SITE = "https://paarth-khandelwal.github.io"; // only our own builder may call this
 const TYPES = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const MAX = 4 * 1024 * 1024; // Vercel functions accept about 4.5 MB per request
-
-const reply = (body, status = 200) =>
-  Response.json(body, { status, headers: { "Access-Control-Allow-Origin": SITE } });
 
 export async function POST(request) {
   let form;
   try { form = await request.formData(); } catch { return reply({ error: "Send the file as a form" }, 400); }
 
-  // Team password, set by the team in Vercel's settings (TEAM_PASSWORD). Without it anyone could fill our storage.
-  if (!process.env.TEAM_PASSWORD || form.get("password") !== process.env.TEAM_PASSWORD)
-    return reply({ error: "Wrong team password" }, 401);
+  // Team password (TEAM_PASSWORD in Vercel), with lock-out after 10 wrong tries. Without it anyone could fill our storage.
+  const denied = await teamCheck(request, form.get("password"));
+  if (denied) return denied;
 
   const file = form.get("file");
   if (!file || typeof file === "string") return reply({ error: "No file chosen" }, 400);
