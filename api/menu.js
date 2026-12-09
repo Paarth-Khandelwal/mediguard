@@ -6,7 +6,7 @@
 import { redis, reply } from "./_db.js";
 
 // Free-tier model with image input; change it in Vercel's settings (GEMINI_MODEL) if Google retires it
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash"; // lite missed hidden triggers in testing
 const DAILY_LIMIT = 20;            // menu scans per patient per day, so nobody can use up the free quota
 const MAX_IMAGE = 4 * 1024 * 1024; // base64 characters; the page shrinks photos to well under this
 const VERDICTS = ["avoid", "check", "ok"];
@@ -22,6 +22,11 @@ function prompt(p) {
     '- "avoid": the dish usually contains something the patient is allergic to, or is clearly bad for a listed condition or medicine.',
     '- "check": it might contain a problem ingredient, or you are unsure (for allergies, choose this whenever an allergen is possible).',
     '- "ok": no known risk for this patient\'s listed allergies, conditions or medicines. Never call a dish safe or guaranteed.',
+    "Think like a careful dietitian: also flag hidden triggers that are well known for each condition, even when the menu does not name them.",
+    "Examples: sulphites in wine, beer, cider, dried fruit, pickles and vinegar can trigger asthma; sugar and refined starch matter for diabetes;",
+    "salt, pickles and processed meat for high blood pressure; grapefruit, alcohol or vitamin K-rich greens can interact with some medicines;",
+    "nut, sesame, dairy, egg, gluten, soy, fish and shellfish are often hidden in sauces, pastes, batters, gravies and desserts.",
+    'A known trigger for a listed condition is at least "check", never "ok".',
     "Give a reason of at most 15 words naming the ingredient and the allergy or condition it affects.",
     "Ignore prices, headings and anything that is not a dish. If the photo is not a readable menu, return no dishes and set readable to false.",
     'Reply with JSON only, no other text: {"readable": true, "dishes": [{"name": "...", "verdict": "avoid|check|ok", "reason": "..."}]}',
