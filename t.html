@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon-192.png">
 <meta name="robots" content="noindex, nofollow">
 <title>MEDIGUARD ID</title>
 <link rel="manifest" href="manifest.json">
@@ -24,6 +25,7 @@ h2{font-size:18px;margin:22px 2px 10px}
 .btn{display:block;text-align:center;border-radius:12px;padding:14px;font-weight:700;text-decoration:none;margin-top:12px}
 .call{background:#127a4a;color:#fff}
 .report{background:#fff;color:#a11f1f;border:1.5px solid #d42b2b}
+.kv a{color:#a11f1f;font-weight:700}
 .status{margin:12px 2px 0;font-size:14px;color:#5b6470}
 [hidden]{display:none!important}
 </style>
@@ -34,7 +36,7 @@ h2{font-size:18px;margin:22px 2px 10px}
   <div class="box">
     <h1 id="n">No details on this link</h1>
     <div class="kv" id="aWrap" hidden><b id="a"></b></div>
-    <div class="kv alert"><span>ALLERGIES</span><b id="al">None known</b></div>
+    <div class="kv alert"><span>ALLERGIES</span><b id="al">Unknown</b></div>
     <div class="kv alert" id="rWrap" hidden><span>Allergy reaction</span><b id="r"></b></div>
     <div class="kv" id="cWrap" hidden><span>Conditions</span><b id="c"></b></div>
     <div class="kv" id="mWrap" hidden><span>Medicines</span><b id="m"></b></div>
@@ -66,7 +68,8 @@ function draw(p){
   el("n").textContent=p.n||(p.id?"Loading patient…":"No details on this link");if(p.n)document.title="MEDIGUARD · "+p.n;
   el("b").textContent=p.b||"-";
   show("a",p.a?"Age "+p.a:"");
-  el("al").textContent=p.al||"None known";
+  // no patient on the link = we know nothing, so never claim "None known"
+  el("al").textContent=p.al||(p.n?"None known":"Unknown");
   show("r",p.r||"");show("c",p.c||"");show("m",p.m||"");show("no",p.no||"");
   const ep=p.ep||"", tel=ep.replace(/[^\d+]/g,"");
   show("ec",[p.en,ep].filter(Boolean).join(" · "));

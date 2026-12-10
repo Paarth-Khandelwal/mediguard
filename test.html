@@ -53,6 +53,15 @@ function setField(b,f,id,v){f(id).value=v;f(id).dispatchEvent(new Event("input")
   // 2. No allergies typed: the card must say "None known", never stay blank
   {const {c}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();setField(d,f,"allergies","")});
    check("empty allergies show None known",c("al").textContent,"None known");}
+  // 2b. A link with no patient at all must not claim "None known"
+  {C.src="t.html?r="+Math.random();await loaded(C);
+   check("empty link shows allergies Unknown",C.contentDocument.getElementById("al").textContent,"Unknown");}
+  // 2c. Copy buttons follow what fits on the tag
+  {const f=B.contentDocument.getElementById.bind(B.contentDocument);B.contentDocument.querySelector('[data-p="0"]').click();
+   setField(B.contentDocument,f,"more","x".repeat(900));
+   check("too long: Copy link disabled",f("copylink").disabled,true);
+   B.contentDocument.querySelector('[data-p="0"]').click();
+   check("fits: Copy link enabled",f("copylink").disabled,false);}
   // 3. Awkward characters (+, &, #, =, %, commas, Hindi, new lines) must survive the link
   {const tricky="Peanuts & shellfish #1 = severe + 100% (मूंगफली), see: Dr/ER";
    const lines="8 am: Metformin\n8 pm: Metformin";

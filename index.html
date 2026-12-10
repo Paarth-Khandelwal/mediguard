@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon-192.png">
 <title>MEDIGUARD Tag Builder</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#d42b2b">
@@ -359,6 +360,7 @@ function render(){
   el("metertext").append(b,document.createTextNode(over?" · too long for the tag: shorten the details, or Save to database first"
     :r.detailsOnline?" · short link: basics on the band, details load from the online record":" · fits NTAG216 · Save to database for a shorter link"));
   el("nfcwrite").disabled=over;el("openlink").disabled=false;
+  el("copylink").disabled=over;el("copy").disabled=!r.withText; // never hand NFC Tools something that won't fit
   try{sessionStorage.setItem("mediguard-draft",JSON.stringify(d))}catch(e){} // cleared when the tab closes, so the next phone user can't see it
 }
 // Country-code pickers: India first
@@ -392,7 +394,7 @@ async function copy(text,msgId,okMsg){
   catch(e){el(msgId).textContent="Couldn't copy. Select the text above and press Ctrl+C (or long-press → Copy)."}
 }
 el("copy").addEventListener("click",()=>copy(tagText(data()),"copied","Text copied. In NFC Tools add it as the SECOND record: Text."));
-el("copylink").addEventListener("click",()=>copy(cardLink(data()),"copied","Link copied. In NFC Tools add it as the FIRST record: URL / URI."));
+el("copylink").addEventListener("click",()=>copy(tagRecords(data()).link,"copied","Link copied. In NFC Tools add it as the FIRST record: URL / URI."));
 el("copylink2").addEventListener("click",()=>copy(shareLink(data()),"copied2","Detailed link copied. Paste it anywhere to share or open it."));
 el("openlink").addEventListener("click",()=>window.open(shareLink(data()),"_blank","noopener"));
 
