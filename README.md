@@ -29,7 +29,6 @@ the patient's name, blood group, **allergies**, conditions, medicines and emerge
 | `sw.js` | Saves the app on the phone so the card opens with no internet |
 | `manifest.json`, `icon-*.png` | Lets the site be installed on the home screen like an app |
 | `test.html` | Open it to check every field reaches the tapped card (should say "All tests passed") |
-| `ravi-kumar-sample.html`, `meera-shah-sample.html` | Old separate profile pages, no longer used |
 
 Plain HTML, CSS and JavaScript. No build step, no libraries.
 
