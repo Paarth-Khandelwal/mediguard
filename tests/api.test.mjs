@@ -38,17 +38,21 @@ ok("record stored, unknown field dropped, bad report link dropped", j.n === "Mee
 ok("PIN stored only as a hash", store.get("pin:" + id) && !store.get("pin:" + id).includes("482915"));
 [s] = await call(patient.POST, { action: "save", password: "team-pw", pin: "12ab", record: { n: "X" } });
 ok("PIN that is not 6 digits refused", s === 400);
+[s, j] = await call(patient.POST, { action: "save", password: "team-pw", record: { n: "No Phone", al: "None", ep: "+91" } });
+ok("team save without an emergency phone refused", s === 400 && /phone/.test(j.error));
 
 // ---- Patient: login and update ----
 [s, j] = await call(patient.POST, { action: "login", id, pin: "482915" });
 ok("patient login with right PIN returns the record", s === 200 && j.al === "Peanuts");
-[s, j] = await call(patient.POST, { action: "update", id, pin: "482915", record: { n: "Meera Shah", al: "Peanuts, shellfish", c: "Type 2 diabetes", rp: "Fake | https://evil.example/x" } });
+[s, j] = await call(patient.POST, { action: "update", id, pin: "482915", record: { n: "Meera Shah", al: "Peanuts, shellfish", c: "Type 2 diabetes", ep: "+91 99000 67890", rp: "Fake | https://evil.example/x" } });
 ok("patient update saved", s === 200);
 [s, j] = await get(id);
 ok("patient change visible, marked by patient", j.al === "Peanuts, shellfish" && j.by === "patient");
 ok("patient cannot change reports", j.rp === "X-ray | https://a.example/x.jpg");
 [s, j] = await call(patient.POST, { action: "update", id, pin: "482915", record: { n: "Meera Shah", al: "" } });
 ok('empty allergies refused (must write "None")', s === 400);
+[s, j] = await call(patient.POST, { action: "update", id, pin: "482915", record: { n: "Meera Shah", al: "Peanuts", ep: "" } });
+ok("patient cannot remove the emergency phone", s === 400);
 [s, j] = await call(patient.POST, { action: "update", id: "AAAAAAAAAA", pin: "482915", record: { n: "X", al: "None" } });
 ok("wrong ID cannot update", s === 401);
 
@@ -57,7 +61,7 @@ for (let i = 0; i < 5; i++) [s] = await call(patient.POST, { action: "login", id
 ok("wrong PIN refused", s === 401);
 [s, j] = await call(patient.POST, { action: "login", id, pin: "482915" });
 ok("6th try locked even with right PIN", s === 429);
-await call(patient.POST, { action: "save", password: "team-pw", id, pin: "111222", record: { n: "Meera Shah", al: "Peanuts" } });
+await call(patient.POST, { action: "save", password: "team-pw", id, pin: "111222", record: { n: "Meera Shah", al: "Peanuts", ep: "+91 99000 67890" } });
 [s] = await call(patient.POST, { action: "login", id, pin: "111222" });
 ok("team resetting the PIN unlocks the patient", s === 200);
 
