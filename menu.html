@@ -11,13 +11,16 @@
 body{margin:0;background:#f6f7f9;color:#111418;font:17px/1.5 system-ui,sans-serif}
 main{max-width:560px;margin:0 auto;padding:14px}
 .top{background:#d42b2b;color:#fff;border-radius:16px;padding:14px 16px}
-.top b{font-size:18px}.top div{font-size:14px;opacity:.9}
+.top h1{font-size:18px;margin:0;line-height:1.3}.top div{font-size:14px;opacity:.9}
 .box{background:#fff;border:1px solid #e3e6ea;border-radius:16px;padding:16px;margin-top:12px;display:grid;gap:10px}
 .warn{background:#fff7e6;border:1px solid #f0c36d;border-radius:12px;padding:10px 12px;font-size:14px}
 .btn{display:block;width:100%;text-align:center;border-radius:12px;padding:14px;font:700 17px system-ui,sans-serif;border:0;cursor:pointer;background:#d42b2b;color:#fff}
-.btn:disabled{opacity:.5}
-.pick{display:block;text-align:center;border:2px dashed #c9ced6;border-radius:12px;padding:18px;cursor:pointer;font-weight:700}
-.pick input{display:block;margin:8px auto 0;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.pick{position:relative;display:block;text-align:center;border:2px dashed #c9ced6;border-radius:12px;padding:22px 18px;cursor:pointer;font-weight:700;font-size:18px}
+.pick small{display:block;font-weight:400;font-size:14px;color:#5b6470}
+.pick:focus-within{outline:3px solid rgba(212,43,43,.35);border-color:#d42b2b}
+/* the real input stays for keyboards and screen readers; the whole box is the button */
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
 #preview{max-width:100%;border-radius:10px;display:block}
 .status{font-size:15px;font-weight:700}.status.bad{color:#a11f1f}.status.wait{color:#b35c00}
 .dish{border-radius:12px;padding:10px 12px;border-left:6px solid}
@@ -31,10 +34,10 @@ a{color:#a11f1f}
 </head>
 <body>
 <main>
-  <div class="top"><b>Menu check</b><div id="who">Loading patient…</div></div>
+  <div class="top"><h1>Menu check</h1><div id="who">Loading patient…</div></div>
   <div class="box">
     <div class="warn"><b>This is a guide, not a guarantee.</b> The AI reads dish names and guesses the ingredients. For any allergy, always ask the restaurant staff before eating.</div>
-    <label class="pick">Take a photo of the menu<input id="photo" type="file" accept="image/*" capture="environment"></label>
+    <label class="pick">Take a photo of the menu<small>Tap here to open the camera</small><input id="photo" type="file" accept="image/*" capture="environment"></label>
     <img id="preview" alt="Menu photo" hidden>
     <button class="btn" id="check" type="button" disabled>Check this menu</button>
     <div class="status" id="status" aria-live="polite"></div>
