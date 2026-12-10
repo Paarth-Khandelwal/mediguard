@@ -120,7 +120,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
         <div><label for="meds">Current medicines</label><textarea id="meds" maxlength="120" placeholder="e.g. Salbutamol inhaler 2 puffs as needed"></textarea></div>
         <div class="row">
           <div><label for="ecwho">Emergency contact</label><div class="phone-in"><select id="ecrel" aria-label="Relation to the patient"></select><input id="ecwho" maxlength="34" placeholder="Name, e.g. Suresh Kumar"></div><input id="ecname" type="hidden"></div>
-          <div><label for="ecnum">Emergency phone</label><div class="phone-in"><select id="eccc" aria-label="Emergency phone country code"></select><input id="ecnum" inputmode="numeric" maxlength="14" placeholder="98450 12345"></div><input id="ecphone" type="hidden"></div>
+          <div><label for="ecnum">Emergency phone <small>(required to save)</small></label><div class="phone-in"><select id="eccc" aria-label="Emergency phone country code"></select><input id="ecnum" inputmode="numeric" maxlength="14" placeholder="98450 12345"></div><input id="ecphone" type="hidden"></div>
         </div>
         <div><label for="notes">Extra notes <small>(optional)</small></label><input id="notes" maxlength="80" placeholder="e.g. Organ donor, uses insulin pump"></div>
       </form>
@@ -446,6 +446,8 @@ async function dbLoad(pid){
 el("dbsave").addEventListener("click",async()=>{
   const d=data(), isNew=!d.pid, pin=el("ppin").value.replace(/\D/g,"");
   if(!d.name){dbSay("Type the patient's name first.","bad");return}
+  // same rule as api/patient.js: the card's Call button needs a real number, not just "+91"
+  if((d.ecphone||"").replace(/\D/g,"").length<7){dbSay("Add an emergency phone number: the card's Call button needs it.","bad");el("ecnum").focus();return}
   if(pin&&pin.length!==6){dbSay("The patient PIN must be exactly 6 digits.","bad");return}
   dbSay("Saving…","wait");el("dbsave").disabled=true;
   try{
