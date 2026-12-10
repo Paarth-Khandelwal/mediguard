@@ -63,7 +63,7 @@ h2{font-size:17px;margin:6px 0 0}
       <div><label for="f-s">Full medicine schedule</label><textarea id="f-s" maxlength="600"></textarea></div>
       <div class="row">
         <div><label for="f-en">Emergency contact</label><input id="f-en" maxlength="40" placeholder="Father - Suresh Kumar"></div>
-        <div><label for="f-ep">Emergency phone</label><input id="f-ep" inputmode="tel" maxlength="18" placeholder="+91 98450 12345"></div>
+        <div><label for="f-ep">Emergency phone <small>(required)</small></label><input id="f-ep" inputmode="tel" maxlength="18" placeholder="+91 98450 12345"></div>
       </div>
       <div class="row">
         <div><label for="f-d">Family doctor</label><input id="f-d" maxlength="60" placeholder="Dr. Anita Rao"></div>
@@ -129,6 +129,7 @@ el("editBox").addEventListener("submit",async e=>{
   const rec={};for(const k of KEYS)rec[k]=el("f-"+k).value.trim();
   if(!rec.n){say("saveMsg","Your name can't be empty.","bad");return}
   if(!rec.al){say("saveMsg",'Allergies can\'t be empty: write "None" if you have none.',"bad");el("f-al").focus();return}
+  if(rec.ep.replace(/\D/g,"").length<7){say("saveMsg","Add an emergency phone number: the card's Call button needs it.","bad");el("f-ep").focus();return}
   if(rec.d&&!/^dr\.?\s/i.test(rec.d))rec.d="Dr. "+rec.d; // same automatic "Dr." as the team's builder
   say("saveMsg","Saving…","wait");el("saveBtn").disabled=true;
   try{
