@@ -29,6 +29,16 @@ main{max-width:560px;margin:0 auto;padding:14px}
 .avoid{background:#fdecec;border-color:#d42b2b}.check{background:#fff4e0;border-color:#e08a00}.ok{background:#e8f6ee;border-color:#127a4a}
 .tag{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .avoid .tag{color:#a11f1f}.check .tag{color:#8a5300}.ok .tag{color:#0d5c37}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.filters button{font:700 14px system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid #d5d9df;background:#fff;color:#111418;cursor:pointer}
+.filters button:disabled{opacity:.45;cursor:not-allowed}
+.filters [data-v=avoid]{border-color:#d42b2b}.filters [data-v=check]{border-color:#e08a00}.filters [data-v=ok]{border-color:#127a4a}
+.filters [aria-pressed=true]{background:#111418;border-color:#111418;color:#fff}
+.filters [data-v=avoid][aria-pressed=true]{background:#d42b2b;border-color:#d42b2b}
+.filters [data-v=check][aria-pressed=true]{background:#8a5300;border-color:#8a5300}
+.filters [data-v=ok][aria-pressed=true]{background:#127a4a;border-color:#127a4a}
+/* the filter only hides cards: every dish stays in the page */
+#results[data-show=avoid] .dish:not(.avoid),#results[data-show=check] .dish:not(.check),#results[data-show=ok] .dish:not(.ok){display:none}
 a{color:#a11f1f}
 [hidden]{display:none!important}
 </style>
@@ -43,7 +53,15 @@ a{color:#a11f1f}
     <button class="btn" id="check" type="button" disabled>Check this menu</button>
     <div class="status" id="status" aria-live="polite"></div>
   </div>
-  <div class="box" id="resultsBox" hidden><div id="results"></div></div>
+  <div class="box" id="resultsBox" hidden>
+    <div class="filters" id="filters" role="group" aria-label="Show dishes">
+      <button type="button" data-v="all" aria-pressed="true">All</button>
+      <button type="button" data-v="avoid" aria-pressed="false">Red · Avoid</button>
+      <button type="button" data-v="check" aria-pressed="false">Yellow · Check</button>
+      <button type="button" data-v="ok" aria-pressed="false">Green · No known risk</button>
+    </div>
+    <div id="results"></div>
+  </div>
   <p style="font-size:13px;color:#5b6470">Only the photo and the patient's allergies, conditions and medicines are sent to Google's AI. No name, phone number or ID.</p>
 </main>
 <script>
@@ -75,6 +93,11 @@ el("photo").addEventListener("change",()=>{
   img.src=URL.createObjectURL(f);
 });
 
+el("filters").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||b.disabled)return;
+  for(const x of el("filters").children)x.setAttribute("aria-pressed",x===b);
+  el("results").dataset.show=b.dataset.v;
+});
 const LABEL={avoid:"Avoid",check:"Check with staff",ok:"No known risk"};
 el("check").addEventListener("click",async()=>{
   if(!photo)return;
@@ -94,6 +117,10 @@ el("check").addEventListener("click",async()=>{
       div.append(tag,name,why);el("results").append(div);
     }
     const n=v=>dishes.filter(d=>d.verdict===v).length;
+    // filter buttons: show counts, start on All, and grey out empty groups
+    for(const b of el("filters").children){const v=b.dataset.v,c=v==="all"?dishes.length:n(v);
+      b.textContent=b.textContent.replace(/ \(\d+\)$/,"")+" ("+c+")";b.disabled=!c;b.setAttribute("aria-pressed",v==="all")}
+    el("results").dataset.show="all";
     say(`${dishes.length} dishes: ${n("avoid")} avoid, ${n("check")} check with staff, ${n("ok")} no known risk.`);
     el("resultsBox").hidden=false;
   }catch(e){say("Menu check failed: "+e.message,"bad")}
