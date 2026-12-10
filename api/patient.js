@@ -7,6 +7,10 @@
 // Records use the same short field names as the tag link (n = name, al = allergies, ...).
 import { redis, reply, isId, teamCheck, locked, failed, hashPin } from "./_db.js";
 
+// The tap card's green Call button needs this number, so no record is saved without it.
+// 7+ digits: a country code alone ("+91") is not a phone number.
+const hasPhone = (s) => (s || "").replace(/\D/g, "").length >= 7;
+const NEED_PHONE = "Add an emergency phone number: the card's Call button needs it";
 const FIELDS = ["n","a","b","al","c","m","no","en","ep","r","h","s","d","dp","ho","v","i","x","rp"];
 const isPin = (pin) => /^\d{6}$/.test(pin || "");
 
@@ -63,6 +67,7 @@ export async function POST(request) {
     const next = cleanRecord(body.record);
     if (!next.n) return reply({ error: "Your name can't be empty" }, 400);
     if (!next.al) return reply({ error: 'Allergies can\'t be empty: write "None" if you have none' }, 400);
+    if (!hasPhone(next.ep)) return reply({ error: NEED_PHONE }, 400);
     if (rec.rp) next.rp = rec.rp; else delete next.rp; // reports are added by the team only
     next.updated = new Date().toISOString();
     next.by = "patient";
@@ -84,6 +89,7 @@ export async function POST(request) {
   if (body.action === "save") {
     if (body.pin && !isPin(body.pin)) return reply({ error: "The patient PIN must be exactly 6 digits" }, 400);
     const rec = cleanRecord(body.record);
+    if (!hasPhone(rec.ep)) return reply({ error: NEED_PHONE }, 400);
     rec.updated = new Date().toISOString();
     rec.by = "team";
     const id = isId(body.id) ? body.id : newId(); // same ID = edit the existing record
