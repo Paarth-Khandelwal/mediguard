@@ -37,7 +37,7 @@ The admin portal, patient login and menu check work with patients saved by the t
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     Band["Band<br/>NTAG216 NFC sticker"] -- tap --> Phone["Phone browser<br/>emergency card"]
     Phone <-- "latest details" --> API["Vercel functions"]
     API <--> DB[("Upstash Redis<br/>patient records")]
