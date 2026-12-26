@@ -46,7 +46,7 @@ function parseReply(text) {
 
 export async function POST(request) {
   let body;
-  try { body = JSON.parse(await request.text()); } catch { return reply({ error: "Bad request" }, 400); }
+  try { body = JSON.parse(await request.text()) || {}; } catch { return reply({ error: "Bad request" }, 400); }
   if (!/^[A-Za-z0-9]{10}$/.test(body.id || "")) return reply({ error: "Save the patient to the database first: the menu check needs a Record ID" }, 400);
   if (!["image/jpeg", "image/png", "image/webp"].includes(body.mime) || typeof body.image !== "string" || !body.image)
     return reply({ error: "Send a JPG, PNG or WEBP photo" }, 415);

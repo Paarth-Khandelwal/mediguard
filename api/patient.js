@@ -5,7 +5,7 @@
 //   POST {action:"login", id, pin}                      -> patient: their own record
 //   POST {action:"update", id, pin, record}             -> patient: changes their own details (not reports)
 // Records use the same short field names as the tag link (n = name, al = allergies, ...).
-import { redis, reply, isId, teamCheck, locked, failed, hashPin } from "./_db.js";
+import { redis, reply, isId, teamCheck, tooMany, hashPin } from "./_db.js";
 
 // The tap card's green Call button needs this number, so no record is saved without it.
 // 7+ digits: a country code alone ("+91") is not a phone number.
@@ -36,12 +36,9 @@ function cleanRecord(input) {
 async function patientCheck(id, pin) {
   if (!isId(id) || !isPin(pin)) return { res: reply({ error: "Enter your 10-character ID and 6-digit PIN" }, 400) };
   const key = "fail:pin:" + id;
-  if (await locked(key, 5)) return { res: reply({ error: "Too many wrong PINs. Wait 15 minutes, or ask your team." }, 429) };
+  if (await tooMany(key, 5)) return { res: reply({ error: "Too many wrong PINs. Wait 15 minutes, or ask your team." }, 429) };
   const stored = await redis("GET", "pin:" + id);
-  if (!stored || stored !== (await hashPin(id, pin))) {
-    await failed(key);
-    return { res: reply({ error: "Wrong ID or PIN" }, 401) };
-  }
+  if (!stored || stored !== (await hashPin(id, pin))) return { res: reply({ error: "Wrong ID or PIN" }, 401) };
   await redis("DEL", key);
   const raw = await redis("GET", "patient:" + id);
   return raw ? { rec: JSON.parse(raw) } : { res: reply({ error: "No record with that ID" }, 404) };
@@ -57,7 +54,7 @@ export async function GET(request) {
 // The body is sent as plain text (JSON inside), so the browser makes one simple request with no extra "preflight".
 export async function POST(request) {
   let body;
-  try { body = JSON.parse(await request.text()); } catch { return reply({ error: "Bad request" }, 400); }
+  try { body = JSON.parse(await request.text()) || {}; } catch { return reply({ error: "Bad request" }, 400); }
 
   // ---- Patient actions (ID + PIN) ----
   if (body.action === "login" || body.action === "update") {

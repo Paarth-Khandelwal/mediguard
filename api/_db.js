@@ -15,10 +15,13 @@ export async function redis(...command) {
 export const reply = (body, status = 200) => Response.json(body, { status, headers: { "Access-Control-Allow-Origin": SITE } });
 export const isId = (id) => /^[A-Za-z0-9]{10}$/.test(id || "");
 
-// Lock-out after too many wrong passwords or PINs: counts failures for 15 minutes
+// Lock-out after too many wrong passwords or PINs in 15 minutes. Each try is counted before it is checked,
+// so guesses sent at the same moment can't slip past the limit. A right answer clears the count (DEL).
 const WINDOW = 900;
-export const locked = async (key, max) => Number((await redis("GET", key)) || 0) >= max;
-export async function failed(key) { if ((await redis("INCR", key)) === 1) await redis("EXPIRE", key, WINDOW); }
+export async function tooMany(key, max) {
+  await redis("SET", key, 0, "EX", WINDOW, "NX"); // starts the 15 minutes, only if not already running
+  return (await redis("INCR", key)) > max;
+}
 
 // The caller's internet address (Vercel puts it first in x-forwarded-for)
 export const callerIp = (request) => (request.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
@@ -27,11 +30,9 @@ export const callerIp = (request) => (request.headers.get("x-forwarded-for") || 
 // Returns null when allowed, or the reply to send back.
 export async function teamCheck(request, password) {
   const key = "fail:team:" + callerIp(request);
-  if (await locked(key, 10)) return reply({ error: "Too many wrong passwords. Wait 15 minutes." }, 429);
-  if (!process.env.TEAM_PASSWORD || password !== process.env.TEAM_PASSWORD) {
-    await failed(key);
-    return reply({ error: "Wrong team password" }, 401);
-  }
+  if (await tooMany(key, 10)) return reply({ error: "Too many wrong passwords. Wait 15 minutes." }, 429);
+  if (!process.env.TEAM_PASSWORD || password !== process.env.TEAM_PASSWORD) return reply({ error: "Wrong team password" }, 401);
+  await redis("DEL", key);
   return null;
 }
 
