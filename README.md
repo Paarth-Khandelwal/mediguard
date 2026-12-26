@@ -24,6 +24,8 @@ MEDIGUARD puts those answers on a band with a small NFC sticker. Anyone can tap 
 
 ## Demo
 
+<p align="center"><a href="https://mediguard-inky.vercel.app"><img src="docs/home.png" alt="MEDIGUARD home page with a sample emergency card on a phone" width="720"></a></p>
+
 | Tag Builder | Emergency card | Menu check |
 |:---:|:---:|:---:|
 | <img src="docs/builder.png" alt="Tag Builder with a sample patient and a phone preview of the card" width="420"> | <img src="docs/card.png" alt="Emergency card showing blood group, allergies and a Call button" width="220"> | <img src="docs/menu-check.png" alt="Menu check results with All, Red, Yellow and Green filter buttons" width="220"> |
