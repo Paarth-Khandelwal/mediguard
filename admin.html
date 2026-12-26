@@ -6,65 +6,207 @@
 <link rel="icon" href="icon-192.png">
 <meta name="robots" content="noindex, nofollow">
 <title>MEDIGUARD Admin</title>
-<meta name="theme-color" content="#d42b2b">
+<meta name="theme-color" content="#17181b">
+<script>
+// Before anything is drawn, so the page never flashes in the wrong colours
+{let t=null;try{t=localStorage.getItem("mg-theme")}catch(e){}
+document.documentElement.dataset.theme=t==="light"||t==="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}
+</script>
 <style>
-/* Team portal: log in with the team password, see every patient, open one in the builder */
-body{margin:0;background:#f6f7f9;color:#111418;font:16px/1.5 system-ui,sans-serif}
-main{max-width:900px;margin:0 auto;padding:16px}
-.top{background:#111418;color:#fff;border-radius:16px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.top h1{font-size:19px;margin:0;line-height:1.3}.top span{font-size:14px;opacity:.8}
-.box{background:#fff;border:1px solid #e3e6ea;border-radius:16px;padding:16px;margin-top:12px;display:grid;gap:12px}
-label{font-weight:700;font-size:14px;display:block;margin-bottom:4px}
-input{width:100%;box-sizing:border-box;font:16px/1.4 system-ui,sans-serif;border:1.5px solid #d5d9df;border-radius:10px;padding:10px 12px;min-height:44px}
-input:focus{outline:3px solid rgba(212,43,43,.35);border-color:#d42b2b}
-.btn{display:inline-block;text-align:center;border-radius:10px;padding:10px 14px;font:700 15px system-ui,sans-serif;border:1.5px solid #d5d9df;background:#fff;color:#111418;cursor:pointer;text-decoration:none;min-height:44px;box-sizing:border-box}
-.red{background:#d42b2b;border-color:#d42b2b;color:#fff}
-.btn:disabled{opacity:.5}
-.msg{font-weight:700;font-size:15px;min-height:1.2em}.msg.bad{color:#a11f1f}.msg.good{color:#127a4a}.msg.wait{color:#b35c00}
-.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.bar input{flex:1;min-width:200px}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th{text-align:left;font-size:13px;color:#5b6470;font-weight:700;padding:8px;border-bottom:1.5px solid #e3e6ea}
-td{padding:8px;border-bottom:1px solid #eef0f3;vertical-align:middle}
-td.acts{display:flex;gap:6px;flex-wrap:wrap}
-td.acts .btn{padding:8px 12px;min-height:44px;font-size:14px}
-.tag{font-size:12px;font-weight:700;color:#8a5300;background:#fff4e0;border-radius:999px;padding:2px 8px;white-space:nowrap}
-code{font-size:13px;color:#5b6470}
-.note{font-size:13px;color:#5b6470;margin:0}
+/* Admin portal: log in with the team password, see every patient, open one in the builder.
+   Laid out like a desktop file manager: only the patient list and the side panes scroll. */
+:root{
+  --window:#17181b;--surface:#1e2024;--raised:#282b30;--selected:#31353c;
+  --hover:rgb(255 255 255/.05);--press:rgb(255 255 255/.09);--line:rgb(255 255 255/.1);--field:rgb(255 255 255/.42);
+  --text:#f2f3f5;--text-2:#b6bac2;--text-3:#a3a9b3;
+  --accent:#ff9494;--on-accent:#2b0a0a;--alert:#3a2226;--warn:#f3c27a;--good:#7fd6a8;
+}
+[data-theme=light]{
+  --window:#eceef2;--surface:#fff;--raised:#f5f6f8;--selected:#e6e9ee;
+  --hover:rgb(0 0 0/.04);--press:rgb(0 0 0/.08);--line:rgb(0 0 0/.12);--field:rgb(0 0 0/.5);
+  --text:#15171a;--text-2:#4a505a;--text-3:#59606b;
+  --accent:#b92222;--on-accent:#fff;--alert:#fdecec;--warn:#7d4a00;--good:#0f6b40;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}html[data-theme=light]{color-scheme:light}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--window);color:var(--text);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
 [hidden]{display:none!important}
-@media(max-width:640px){th:nth-child(2),td:nth-child(2){display:none}}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:0;border-radius:6px;background:none;white-space:nowrap;cursor:pointer;text-decoration:none;color:inherit;transition:background .12s}
+.btn:hover{background:var(--hover)}.btn:active,.btn[aria-pressed=true]{background:var(--press)}
+.btn:disabled{color:var(--text-3);opacity:.6;background:none;cursor:default}
+.btn.main{background:var(--accent);color:var(--on-accent);font-weight:600}.btn.main:hover{filter:brightness(1.07)}
+.btn.main:focus-visible{outline-color:var(--text);outline-offset:2px}
+.field{height:32px;width:100%;border:1px solid var(--field);border-radius:6px;background:var(--raised);padding:0 10px}
+.field::placeholder{color:var(--text-3);opacity:1}
+
+/* Title bar */
+header{height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px}
+header img{width:18px;height:18px;border-radius:4px}
+h1{font-size:14px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Log in */
+.login{flex:1;overflow:auto;display:grid;place-items:center;padding:16px}
+.login form{width:min(360px,100%);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px;display:grid;gap:16px}
+.login h2{font-size:20px;font-weight:600;margin:0}
+.login label{display:block;font-weight:600;margin-bottom:4px}
+.login .field,.login .btn{height:44px;font-size:16px}.login .btn{justify-content:center}
+.note{font-size:12px;color:var(--text-2);margin:0}
+.msg{min-height:1.45em}.login .msg:empty{min-height:0;margin-top:-16px}.msg.bad{color:var(--accent)}.msg.good{color:var(--good)}
+
+/* Main window */
+.app{flex:1;min-height:0;display:grid;grid-template-columns:232px minmax(0,1fr);position:relative}
+nav{display:flex;flex-direction:column;gap:2px;padding:8px;overflow-y:auto}
+nav h2{font-size:12px;font-weight:600;color:var(--text-3);margin:8px 10px 4px}
+nav .btn{gap:10px;position:relative;flex:none}
+nav .btn b{margin-left:auto;font-weight:400;color:var(--text-2);font-variant-numeric:tabular-nums}
+nav .btn[aria-pressed=true]{background:var(--selected)}
+nav .btn[aria-pressed=true]::before,tr[aria-selected=true] td:first-child::before{content:"";position:absolute;left:0;top:25%;height:50%;width:3px;border-radius:3px;background:var(--accent)}
+nav hr{margin:auto 0 0;border:0}
+.card{margin:0 8px 8px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;display:grid;grid-template:44px minmax(0,1fr) 28px/minmax(0,1fr) auto;overflow:hidden;position:relative}
+.cmd{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--line)}
+.cmd .find{margin-left:auto;width:240px;min-width:90px;flex:0 1 240px}
+.sep{width:1px;height:20px;background:var(--line);margin:0 4px;flex:none}
+.list{overflow:auto;position:relative}
+table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+th{position:sticky;top:0;z-index:1;background:var(--surface);border-bottom:1px solid var(--line);padding:0;text-align:left;height:32px}
+th button{width:100%;height:32px;padding:0 12px;border:0;background:none;text-align:left;font-size:12px;color:var(--text-2);cursor:pointer;white-space:nowrap}
+th button:hover{background:var(--hover)}
+th[aria-sort=ascending] button::after{content:" ↑"}th[aria-sort=descending] button::after{content:" ↓"}
+th:nth-child(2){width:130px}th:nth-child(3){width:170px}th:nth-child(4){width:110px}
+td{height:30px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-2);position:relative}
+td:first-child{color:var(--text)}
+td:nth-child(2){font-family:"Cascadia Mono",Consolas,monospace;font-size:13px}td:nth-child(3){font-variant-numeric:tabular-nums}
+tbody tr{cursor:default}tbody tr:hover{background:var(--hover)}
+tbody tr[aria-selected=true]{background:var(--selected)}tbody tr[aria-selected=true]:hover{background:color-mix(in srgb,var(--selected) 88%,var(--text))}
+.by{color:var(--warn);font-weight:600}
+.empty{padding:48px 16px;text-align:center;color:var(--text-2);display:grid;gap:12px;justify-items:center}
+.status{grid-column:1/-1;border-top:1px solid var(--line);padding:0 12px;font-size:12px;color:var(--text-2);display:flex;align-items:center;gap:16px;white-space:nowrap;overflow:hidden}
+.status .msg{min-height:0;overflow:hidden;text-overflow:ellipsis}
+
+/* Patient details */
+aside{width:300px;border-left:1px solid var(--line);overflow-y:auto;padding:16px;background:var(--surface)}
+aside h2{font-size:20px;font-weight:600;line-height:1.25;margin:0;overflow-wrap:anywhere}
+.head{display:flex;gap:8px;align-items:flex-start}.head h2{flex:1}
+.kv{margin-top:12px}.kv span{display:block;font-size:12px;color:var(--text-2)}.kv div{white-space:pre-line;overflow-wrap:anywhere}
+.kv.alert{background:var(--alert);border-radius:8px;padding:8px 12px}.kv.alert span{color:var(--accent);font-weight:600}.kv.alert div{font-size:16px;font-weight:600}
+.app[data-details=off] aside,#closeDetails,#menuBtn,.shade{display:none}
+
+@media(max-width:1200px){.cmd .btn span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.cmd .btn.main span{position:static;width:auto;height:auto;clip-path:none}}
+@media(max-width:999px){ /* details slide over the list, with their own close button */
+  aside{position:absolute;right:0;top:44px;bottom:28px;width:min(320px,100%);z-index:2;box-shadow:-8px 0 24px rgb(0 0 0/.25)}
+  #closeDetails{display:inline-flex}
+}
+@media(max-width:759px){ /* icon rail */
+  .app{grid-template-columns:56px minmax(0,1fr)}
+  nav h2,nav .btn b{display:none}nav .btn{justify-content:center;padding:0}
+  nav .btn span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  th:nth-child(4),td:nth-child(4){display:none}
+}
+@media(max-width:559px){ /* phone: the sidebar becomes a drawer */
+  .app{grid-template-columns:minmax(0,1fr)}.card{margin-left:8px}
+  #menuBtn{display:inline-flex}
+  nav{display:none}
+  .app.drawer nav{display:flex;position:absolute;z-index:4;left:0;top:0;bottom:0;width:232px;background:var(--window);border-right:1px solid var(--line)}
+  .app.drawer nav h2,.app.drawer nav .btn b{display:block}
+  .app.drawer nav .btn{justify-content:flex-start;padding:0 10px}.app.drawer nav .btn span{position:static;width:auto;height:auto;clip-path:none}
+  .app.drawer .shade{display:block;position:absolute;inset:0;z-index:3;background:rgb(0 0 0/.5)}
+  .card{grid-template-rows:auto minmax(0,1fr) 28px}.cmd{flex-wrap:wrap;padding:6px 8px;gap:6px 2px}.cmd .find{flex:1 0 100%;order:9;margin:0}
+  .cmd .sep,td:nth-child(3) span{display:none}.cmd .btn.main span{position:absolute;width:1px;height:1px;clip-path:inset(50%)}#details{margin-left:auto}aside{top:0;bottom:0;width:100%}
+  th:nth-child(2),td:nth-child(2){display:none}th:nth-child(3){width:120px}
+}
+@media(pointer:coarse){.btn,.field{height:44px;min-width:44px;justify-content:center}nav .btn{justify-content:flex-start}td{height:44px}th button,th{height:40px}header{height:48px}.card{grid-template-rows:auto minmax(0,1fr) 28px}.cmd{padding-block:4px}.field{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<main>
-  <div class="top"><div><h1>MEDIGUARD Admin</h1><span id="sub">Team only</span></div><button class="btn" id="logout" type="button" hidden>Log out</button></div>
+<svg hidden>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M18 15c2.500.6 4 2.500 4 6"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 4.500 3 4.500H5"/></symbol>
+  <symbol id="i-login" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M4 12h10M10 8l4 4-4 4"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><path d="M7.500 8.500v0"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 9v6M5.500 12h5M14 10h4M14 14h4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 2-3 9 0 10"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7M12 12h9M12 16h7"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5M10 12h11M17 8l4 4-4 4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</svg>
 
-  <!-- 1. Log in -->
-  <form class="box" id="loginBox">
-    <div><label for="pw">Team password</label><input id="pw" type="password" autocomplete="current-password"></div>
-    <div><button class="btn red" id="loginBtn" type="submit">Log in</button></div>
+<header>
+  <button class="btn" id="menuBtn" type="button" aria-label="Open sidebar" aria-expanded="false" hidden><svg aria-hidden="true"><use href="#i-bars"/></svg></button>
+  <img src="icon-192.png" alt=""><h1>MEDIGUARD Admin</h1>
+  <button class="btn" id="theme" type="button" title="Switch dark or light" aria-label="Switch dark or light"><svg aria-hidden="true"><use href="#i-theme"/></svg></button>
+  <button class="btn" id="logout" type="button" hidden><svg aria-hidden="true"><use href="#i-out"/></svg>Log out</button>
+</header>
+
+<!-- 1. Log in -->
+<main class="login" id="loginBox">
+  <form id="loginForm">
+    <h2>Log in</h2>
+    <div><label for="pw">Team password</label><input class="field" id="pw" type="password" autocomplete="current-password"></div>
+    <button class="btn main" id="loginBtn" type="submit">Log in</button>
     <div class="msg" id="loginMsg" aria-live="polite"></div>
     <p class="note">10 wrong tries from one internet connection locks it for 15 minutes.</p>
   </form>
+</main>
 
-  <!-- 2. Dashboard -->
-  <div id="dash" hidden>
-    <div class="box">
-      <div class="bar"><input id="search" type="search" placeholder="Search patients by name or ID" aria-label="Search patients"><a class="btn red" id="newBtn" href="index.html#new">New patient</a><button class="btn" id="refresh" type="button">Refresh</button></div>
-      <div class="msg" id="listMsg" aria-live="polite"></div>
-      <table>
-        <thead><tr><th>Patient</th><th>Record ID</th><th>Last updated</th><th>Actions</th></tr></thead>
+<!-- 2. Patients -->
+<div class="app" id="dash" hidden>
+  <nav id="side" aria-label="Sidebar">
+    <h2>Patients</h2>
+    <button class="btn" data-group="all" type="button" aria-pressed="true" title="All patients"><svg aria-hidden="true"><use href="#i-users"/></svg><span>All patients</span><b></b></button>
+    <button class="btn" data-group="patient" type="button" aria-pressed="false" title="Edited by patient: they changed their own details, so check them"><svg aria-hidden="true"><use href="#i-flag"/></svg><span>Edited by patient</span><b></b></button>
+    <hr>
+    <a class="btn" href="index.html" title="Tag Builder"><svg aria-hidden="true"><use href="#i-tag"/></svg><span>Tag Builder</span></a>
+    <a class="btn" href="login.html" target="_blank" rel="noopener" title="Patient login page"><svg aria-hidden="true"><use href="#i-login"/></svg><span>Patient login page</span></a>
+  </nav>
+  <div class="shade" id="shade"></div>
+  <main class="card">
+    <div class="cmd" role="toolbar" aria-label="Patient actions">
+      <a class="btn main" id="newBtn" href="index.html#new" title="New patient"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>New patient</span></a>
+      <i class="sep"></i>
+      <button class="btn need" id="edit" type="button" data-tip="Edit (Enter)"><svg aria-hidden="true"><use href="#i-edit"/></svg><span>Edit</span></button>
+      <button class="btn need" id="openCard" type="button" data-tip="Open emergency card"><svg aria-hidden="true"><use href="#i-card"/></svg><span>Card</span></button>
+      <button class="btn need" id="openMenu" type="button" data-tip="Open menu check"><svg aria-hidden="true"><use href="#i-menu"/></svg><span>Menu check</span></button>
+      <button class="btn need" id="copyId" type="button" data-tip="Copy record ID"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copy ID</span></button>
+      <input class="field find" id="search" type="search" placeholder="Search name or ID ( / )" aria-label="Search patients by name or ID">
+      <button class="btn" id="refresh" type="button" title="Refresh the list"><svg aria-hidden="true"><use href="#i-refresh"/></svg><span>Refresh</span></button>
+      <button class="btn" id="details" type="button" title="Show or hide patient details" aria-pressed="true"><svg aria-hidden="true"><use href="#i-panel"/></svg><span>Details</span></button>
+    </div>
+    <div class="list" id="list">
+      <table role="grid" aria-label="Patients">
+        <thead><tr>
+          <th data-sort="name"><button type="button">Name</button></th><th data-sort="id"><button type="button">Record ID</button></th>
+          <th data-sort="updated"><button type="button">Last updated</button></th><th data-sort="by"><button type="button">Edited by</button></th>
+        </tr></thead>
         <tbody id="rows"></tbody>
       </table>
-      <p class="note"><b>Edited by patient</b> means the patient changed their own details from their login page: check them. Patient login page: <code>login.html</code></p>
+      <div class="empty" id="empty" hidden><span id="emptyText"></span><button class="btn" id="clear" type="button">Clear search</button></div>
     </div>
-  </div>
-</main>
+    <aside id="pane" aria-label="Patient details">
+      <div class="head"><h2 id="pName">Patient details</h2><button class="btn" id="closeDetails" type="button" aria-label="Close details"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+      <div id="pBody" aria-live="polite"></div>
+    </aside>
+    <div class="status"><span id="count"></span><span class="msg" id="listMsg" aria-live="polite"></span></div>
+  </main>
+</div>
 <script>
 {
 const el=id=>document.getElementById(id);
 const API="https://mediguard-inky.vercel.app/api/"; // same as in index.html
 const say=(id,t,kind)=>{el(id).textContent=t;el(id).className="msg "+(kind||"")};
-let patients=[];
+const app=el("dash");
+let patients=[], shown=[], selected=null, group="all", sort={key:"updated",dir:-1};
 
 // The team password stays only in this browser tab (sessionStorage): the builder reads it from there, and closing the tab forgets it
 async function list(pw){
@@ -73,52 +215,145 @@ async function list(pw){
   if(!res.ok)throw new Error(j.error||("server said "+res.status));
   return j.patients;
 }
+const day=iso=>iso?new Date(iso).toLocaleDateString([],{day:"numeric",month:"short",year:"numeric"}):"";
+const time=iso=>iso?new Date(iso).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";
+const when=iso=>[day(iso),time(iso)].filter(Boolean).join(", ");
+
+// ---- List ----
+// shortcut: every row is drawn (1,000 is fine); draw only the visible ones if there are ever many thousands
 function draw(){
   const q=el("search").value.trim().toLowerCase();
-  const shown=patients.filter(p=>!q||p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q));
-  el("rows").textContent="";
-  for(const p of shown){
-    const tr=document.createElement("tr");
-    const name=document.createElement("td"),id=document.createElement("td"),when=document.createElement("td"),acts=document.createElement("td");
-    name.textContent=p.name; // textContent: names can't inject code
-    if(p.by==="patient"){const t=document.createElement("span");t.className="tag";t.textContent="edited by patient";name.append(" ",t)}
-    const code=document.createElement("code");code.textContent=p.id;id.append(code);
-    when.textContent=p.updated?p.updated.slice(0,16).replace("T"," "):"";
-    acts.className="acts";
-    for(const [label,href,newTab] of [["Edit","index.html#edit="+p.id,false],["Card","t.html#id="+p.id,true],["Menu check","menu.html#id="+p.id,true]]){
-      const a=document.createElement("a");a.className="btn";a.textContent=label;a.href=href;if(newTab){a.target="_blank";a.rel="noopener"}acts.append(a);
-    }
-    tr.append(name,id,when,acts);el("rows").append(tr);
+  shown=patients.filter(p=>(group==="all"||p.by===group)&&(!q||p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q)))
+    .sort((a,b)=>sort.dir*String(a[sort.key]).localeCompare(String(b[sort.key]),undefined,{numeric:true,sensitivity:"base"}));
+  el("rows").replaceChildren(...shown.map(p=>{
+    const tr=document.createElement("tr");tr.dataset.id=p.id;tr.tabIndex=-1;
+    for(const t of [p.name,p.id,day(p.updated),p.by==="patient"?"Patient":"Admin"]){const td=document.createElement("td");td.textContent=t;tr.append(td)} // textContent: names can't inject code
+    const t=document.createElement("span");t.textContent=p.updated?", "+time(p.updated):"";tr.cells[2].append(t); // phones show the day only
+    tr.cells[0].title=p.name;if(p.by==="patient")tr.cells[3].className="by";
+    return tr;
+  }));
+  for(const th of document.querySelectorAll("th")){if(th.dataset.sort===sort.key)th.ariaSort=sort.dir>0?"ascending":"descending";else th.removeAttribute("aria-sort")}
+  for(const b of document.querySelectorAll("[data-group]")){
+    b.setAttribute("aria-pressed",b.dataset.group===group);
+    b.querySelector("b").textContent=b.dataset.group==="all"?patients.length:patients.filter(p=>p.by===b.dataset.group).length;
   }
-  say("listMsg",shown.length+" of "+patients.length+" patient(s)"+(q?" match":""),"good");
+  el("empty").hidden=!!shown.length;el("clear").hidden=!q;
+  el("emptyText").textContent=q?"No patient matches \""+el("search").value.trim()+"\".":group==="patient"?"No patient has changed their own details.":"No patients yet. Use New patient to add the first one.";
+  select(shown.some(p=>p.id===selected)?selected:null);
 }
+function select(id,focus){
+  const changed=id!==selected;selected=id;
+  let row=null;
+  for(const tr of el("rows").rows){const on=tr.dataset.id===id;tr.setAttribute("aria-selected",on);tr.tabIndex=-1;if(on)row=tr}
+  const first=row||el("rows").rows[0];if(first)first.tabIndex=0; // one Tab stop for the whole list, then arrow keys
+  if(row&&focus){row.focus({preventScroll:true});
+    const box=el("list"),top=row.offsetTop-32;if(top<box.scrollTop)box.scrollTop=top;else if(row.offsetTop+row.offsetHeight>box.scrollTop+box.clientHeight)box.scrollTop=row.offsetTop+row.offsetHeight-box.clientHeight}
+  for(const b of document.querySelectorAll(".need")){b.disabled=!id;b.title=id?b.dataset.tip:"Select a patient first"}
+  el("count").textContent=(shown.length===patients.length?"":shown.length+" of ")+patients.length+(patients.length===1?" patient":" patients")+(id?" · 1 selected":"");
+  if(changed||!id)preview();
+}
+
+// ---- Details pane ----
+const FIELDS=[["r","Allergy reaction"],["c","Conditions"],["m","Medicines"],["no","Notes"]];
+let wait=0,asked=0;
+function row(label,text,alert){
+  const d=document.createElement("div"),s=document.createElement("span"),v=document.createElement("div");
+  d.className="kv"+(alert?" alert":"");s.textContent=label;v.textContent=text;d.append(s,v);el("pBody").append(d);
+}
+function preview(){
+  clearTimeout(wait);const mine=++asked,id=selected,p=patients.find(x=>x.id===id);
+  el("pName").textContent=p?p.name:"Patient details";
+  el("pBody").textContent=p?"Loading…":"Select a patient to see their details.";
+  if(!p||app.dataset.details==="off")return;
+  wait=setTimeout(async()=>{ // short pause, so holding an arrow key doesn't ask the server for every row
+    try{
+      const res=await fetch(API+"patient?id="+id);if(!res.ok)throw new Error(res.status===404?"This record no longer exists.":"The server had a problem.");
+      const r=await res.json();if(mine!==asked)return; // another patient was picked meanwhile
+      el("pBody").textContent="";
+      row("Allergies",r.al||"Not filled in. The card will say \"None known\", so check with the patient.",true);
+      row("Age and blood group",[r.a&&"Age "+r.a,r.b].filter(Boolean).join(" · ")||"Not filled in");
+      row("Emergency contact",[r.en,r.ep].filter(Boolean).join(" · ")||"Not filled in");
+      for(const [k,label] of FIELDS)if(r[k])row(label,r[k]);
+      if(r.rp)row("Reports",r.rp.split("\n").length+" on the card");
+      row("Last updated",when(r.updated)+(r.by==="patient"?" by the patient":""));
+    }catch(e){if(mine===asked)el("pBody").textContent="Couldn't load the details. "+(e instanceof TypeError?"Check your internet.":e.message)}
+  },150);
+}
+const narrow=matchMedia("(max-width:999px)");
+function details(on){app.dataset.details=on?"on":"off";el("details").setAttribute("aria-pressed",on);if(on)preview()}
+narrow.addEventListener("change",()=>details(!narrow.matches));
+
+// ---- Actions ----
+const act={
+  edit:()=>{location.href="index.html#edit="+selected},
+  openCard:()=>window.open("t.html#id="+selected,"_blank","noopener"),
+  openMenu:()=>window.open("menu.html#id="+selected,"_blank","noopener"),
+  copyId:()=>navigator.clipboard.writeText(selected).then(()=>say("listMsg","Record ID copied","good"),()=>say("listMsg","Couldn't copy. The ID is "+selected,"bad")),
+};
+for(const k in act)el(k).addEventListener("click",act[k]);
+el("rows").addEventListener("click",e=>{const tr=e.target.closest("tr");if(tr)select(tr.dataset.id,true)});
+el("rows").addEventListener("dblclick",e=>{if(e.target.closest("tr"))act.edit()});
+el("rows").addEventListener("keydown",e=>{
+  const i=shown.findIndex(p=>p.id===e.target.dataset.id),last=shown.length-1;
+  const to={ArrowDown:selected?Math.min(i+1,last):i,ArrowUp:Math.max(i-1,0),Home:0,End:last,PageDown:Math.min(i+10,last),PageUp:Math.max(i-10,0)," ":i}[e.key];
+  if(to!==undefined){e.preventDefault();select(shown[to].id,true)}
+  else if(e.key==="Enter"){e.preventDefault();select(shown[i].id);act.edit()}
+});
+document.querySelector("thead").addEventListener("click",e=>{
+  const key=e.target.closest("th")?.dataset.sort;if(!key)return;
+  sort={key,dir:sort.key===key?-sort.dir:key==="updated"?-1:1};draw();
+});
+el("side").addEventListener("click",e=>{const b=e.target.closest("[data-group]");if(b){group=b.dataset.group;draw();drawer(false)}});
+el("search").addEventListener("input",draw);
+el("clear").addEventListener("click",()=>{el("search").value="";draw();el("search").focus()});
+el("details").addEventListener("click",()=>details(app.dataset.details==="off"));
+el("closeDetails").addEventListener("click",()=>{details(false);el("details").focus()});
+function drawer(open){app.classList.toggle("drawer",open);el("menuBtn").setAttribute("aria-expanded",open)}
+el("menuBtn").addEventListener("click",()=>{drawer(!app.classList.contains("drawer"));el("side").querySelector("button").focus()});
+el("shade").addEventListener("click",()=>drawer(false));
+document.addEventListener("keydown",e=>{
+  if(app.hidden)return;
+  if(e.key==="/"&&!e.target.matches("input")){e.preventDefault();el("search").focus()}
+  if(e.key==="Escape"){
+    if(app.classList.contains("drawer")){drawer(false);el("menuBtn").focus()}
+    else if(narrow.matches&&app.dataset.details==="on"){details(false);el("details").focus()}
+  }
+});
+el("theme").addEventListener("click",()=>{
+  const t=document.documentElement.dataset.theme==="dark"?"light":"dark";
+  document.documentElement.dataset.theme=t;try{localStorage.setItem("mg-theme",t)}catch(e){}
+});
+
+// ---- Log in, refresh, log out ----
 async function enter(pw){
   patients=await list(pw);
   try{sessionStorage.setItem("mg-team",pw)}catch(e){}
-  el("loginBox").hidden=true;el("dash").hidden=false;el("logout").hidden=false;el("sub").textContent="Logged in · "+patients.length+" patient(s)";
-  draw();
+  el("loginBox").hidden=true;app.hidden=false;el("logout").hidden=false;el("menuBtn").hidden=false;
+  details(!narrow.matches);draw();
 }
-
-el("loginBox").addEventListener("submit",async e=>{
+el("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();
   if(!el("pw").value){say("loginMsg","Type the team password.","bad");return}
-  say("loginMsg","Logging in…","wait");el("loginBtn").disabled=true;
+  say("loginMsg","Logging in…");el("loginBtn").disabled=true;
   try{await enter(el("pw").value);el("pw").value="";say("loginMsg","")}
   catch(err){say("loginMsg",err.message,"bad")}
   el("loginBtn").disabled=false;
 });
-el("search").addEventListener("input",draw);
 el("refresh").addEventListener("click",async()=>{
-  say("listMsg","Refreshing…","wait");
-  try{patients=await list(sessionStorage.getItem("mg-team")||"");draw()}catch(err){say("listMsg",err.message,"bad")}
+  say("listMsg","Refreshing…");
+  try{patients=await list(sessionStorage.getItem("mg-team")||"");draw();preview();say("listMsg","Up to date","good")}
+  catch(err){say("listMsg","Couldn't refresh: "+err.message,"bad")}
 });
 el("logout").addEventListener("click",()=>{
   try{sessionStorage.removeItem("mg-team")}catch(e){}
-  patients=[];el("rows").textContent="";el("dash").hidden=true;el("logout").hidden=true;el("loginBox").hidden=false;el("sub").textContent="Logged out";
+  patients=[];el("search").value="";group="all";draw();say("listMsg","");drawer(false);
+  app.hidden=true;el("logout").hidden=true;el("menuBtn").hidden=true;el("loginBox").hidden=false;say("loginMsg","Logged out");el("pw").focus();
 });
-
 // Coming back in the same tab (e.g. from the builder): stay logged in
-try{const pw=sessionStorage.getItem("mg-team");if(pw)enter(pw).catch(()=>{try{sessionStorage.removeItem("mg-team")}catch(e){}})}catch(e){}
+try{
+  const pw=sessionStorage.getItem("mg-team");
+  if(pw){say("loginMsg","Logging in…");enter(pw).then(()=>say("loginMsg",""),err=>{try{sessionStorage.removeItem("mg-team")}catch(e){}say("loginMsg",err.message,"bad")})}
+}catch(e){}
 }
 </script>
 </body>
