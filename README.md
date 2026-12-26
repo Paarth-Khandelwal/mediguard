@@ -1,50 +1,131 @@
 # MEDIGUARD
 
-NFC medical ID band. First-semester MES project, PES University (guide: Dr. S.V. Satish).
-Team: Paarth Khandelwal, Pranav B, Prakhya.
+**A battery-free medical ID band. One tap with a phone shows the details that matter in an emergency.**
 
-**Live site:** https://paarth-khandelwal.github.io/mediguard/
+[**Open the live site**](https://mediguard-inky.vercel.app) · [Demo](#demo) · [How it works](#how-it-works) · [Menu check](#menu-check) · [Privacy](#privacy)
 
-A patient wears a band or card with an NTAG216 NFC sticker. Anyone who taps it with a phone sees
-the patient's name, blood group, **allergies**, conditions, medicines and emergency contact.
+When someone collapses and can't speak, the people helping need answers fast. Is there an allergy? A condition like asthma or diabetes? Who should be called?
+
+MEDIGUARD puts those answers on a band with a small NFC sticker. Anyone can tap it with a phone, with no app to install and no login. The patient's emergency card opens in the browser, with allergies in red and a button that calls the family.
+
+## Demo
+
+| Tag Builder | Emergency card | Menu check |
+|:---:|:---:|:---:|
+| <img src="docs/builder.png" alt="Tag Builder with a sample patient and a phone preview of the card" width="420"> | <img src="docs/card.png" alt="Emergency card showing blood group, allergies and a Call button" width="220"> | <img src="docs/menu-check.png" alt="Menu check results with All, Red, Yellow and Green filter buttons" width="220"> |
+| Type the details, see the card live | What a tapped band opens | Each dish judged for that patient |
+
+*The patients shown are made up.*
+
+**Try it in a minute, no login needed:**
+
+1. Open the [Tag Builder](https://mediguard-inky.vercel.app) and tap **Sample: Ravi** or **Sample: Meera**.
+2. Change any detail and watch the phone preview update.
+3. Tap **Copy link** and open the link on a phone. That is the card a tapped band shows.
+
+The admin portal, patient login and menu check work with patients saved by the team, so they need a team password or a patient ID.
+
+## Features
+
+- **Emergency card:** name, age, blood group, allergies, conditions, medicines and a one-tap **Call** button.
+- **No battery:** the phone powers the NFC sticker during the tap, so there is nothing to charge.
+- **Works offline:** the basics are stored on the band. A phone that has opened MEDIGUARD once can show them without internet.
+- **Always up to date:** edit a saved patient online and the same band shows the new details. No rewriting.
+- **AI menu check:** photograph a restaurant menu and see which dishes to avoid.
+- **Two portals:** the team manages all patients and reports. Patients log in with an ID and PIN to update their own details.
 
 ## How it works
 
-1. Type a patient into the builder on **any laptop or phone**. The **detailed link** is ready at once: open it, copy it, or write it to a sticker. Nothing to download or upload.
-2. Everything (basics, allergy reaction, medicine schedule, hospital stays, doctor, vaccinations) is packed into the link itself, after `#`. That part never leaves the phone, so **no patient data is stored on GitHub or any server**.
-3. The sticker's first record is that link. A tap opens `t.html`, which shows the full card, **even offline** on a phone that has opened MEDIGUARD once before.
-4. If there is room, the sticker's second record holds the basics as plain text, a backup for NFC reader apps.
+```mermaid
+flowchart LR
+    Band["Band<br/>NTAG216 NFC sticker"] -- tap --> Phone["Phone browser<br/>emergency card"]
+    Phone <-- "latest details" --> API["Vercel functions"]
+    API <--> DB[("Upstash Redis<br/>patient records")]
+    API --> Blob[("Vercel Blob<br/>reports")]
+    API <-- "menu photo" --> AI["Google Gemini"]
+```
+
+1. **Create.** The team types the patient's details into the Tag Builder and saves them. The record gets a random 10-character ID.
+2. **Write.** The builder writes a link to the sticker. It holds the basics and the ID, and must fit in the sticker's 888 bytes.
+3. **Tap.** Any phone that reads NFC opens the link. The basics appear straight away, from the band itself.
+4. **Refresh.** If the phone is online, the card then loads the newest full record.
+
+A patient can also be used **without saving**. Every detail is then packed into the link after the `#`, a part that browsers do not send to any server.
+
+## Menu check
+
+Eating out is hard with an allergy or a medical condition. A saved patient opens **Check a restaurant menu** from their card and takes a photo. Google Gemini reads the dishes and marks each one, with a short reason:
+
+| Colour | Meaning |
+|---|---|
+| 🔴 **Red** | Avoid |
+| 🟡 **Yellow** | Check with staff |
+| 🟢 **Green** | No known risk |
+
+Buttons above the results show every dish or just one colour. The AI is told to look for hidden triggers too, such as sulphites in wine or dried fruit for someone with asthma.
+
+> **This is a guide, not a guarantee.** The AI guesses ingredients from dish names. It can miss things and may answer differently for the same menu. Always ask the restaurant staff.
+
+## Built with
+
+| Part | Technology |
+|---|---|
+| Band | NTAG216 NFC sticker (13.56 MHz, passive) |
+| Website | HTML, CSS and JavaScript, with no framework and no build step |
+| Writing to the band | Web NFC, in Chrome on Android |
+| Offline use | Service worker |
+| Server | Vercel serverless functions |
+| Storage | Upstash Redis for records, Vercel Blob for reports |
+| AI | Google Gemini |
+
+## Write a band
+
+1. On an Android phone, turn on NFC and open the live site in **Chrome**.
+2. Fill in the patient (or tap **Sample: Ravi**), then tap **Write to tag** and hold the sticker to the back of the phone.
+3. On other phones, copy the link and the text into the NFC Tools app: link first, then text.
+
+If there is room, the sticker also holds the basics as plain text, a backup for NFC reader apps.
+
+## Privacy
+
+This is a student project, not a certified medical device. **Please use made-up patients only.**
+
+- **This repository** holds no patient records, passwords or keys. The real keys are set in Vercel, and `.env.example` lists only their names.
+- **Unsaved patients** exist only in the link and on the sticker.
+- **Saved patients** are stored in the online database, and their reports in online file storage. PINs are stored only as a hash.
+- **Anyone who taps the band, or has the patient's link or ID, can read the record.** This is on purpose, so that a stranger can help. Anyone with a report's link can open that report. Never enter Aadhaar, policy or bank numbers.
+- **Menu check** sends Google the menu photo and the patient's allergies, allergy reactions, conditions and medicines. It does not send the name, phone number or ID.
+- **Wrong guesses are limited.** Five wrong PINs lock that ID for 15 minutes. Ten wrong team passwords lock that internet address for 15 minutes.
+
+## Limits
+
+- A phone that has never opened MEDIGUARD needs internet for the first tap. Without it, only an NFC reader app can show what is on the band.
+- An unsaved patient has about 500 to 600 letters for extra details. The builder shows the space left and blocks writing when it is too long.
+- The menu check allows 20 photos per patient per day.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `index.html` | Tag Builder: type a patient's details, get the detailed link, write or read the sticker (Chrome on Android) |
-| `t.html` | The card a tapped band (or the detailed link) opens |
-| `admin.html` | Team portal: log in with the team password, search every patient (shows "edited by patient"), Edit (opens the builder with that patient loaded), Card, Menu check, New patient |
-| `login.html` | Patient portal: log in with Record ID + 6-digit PIN (set by the team when saving), edit your own details, open the menu check and your card. 5 wrong PINs lock that ID for 15 minutes |
-| `api/patient.js`, `api/_db.js` | Patient records (team password or patient PIN; 10 wrong team passwords from one address lock it for 15 minutes) |
-| `tests/api.test.mjs` | Server tests with stand-in database and Google: `npm test` |
-| `menu.html` + `api/menu.js` | Menu check: photo of a restaurant menu → each dish marked Avoid / Check with staff / No known risk for that patient (Google Gemini free tier; only the photo and the allergies, conditions and medicines are sent; 20 checks per patient per day) |
-| `sw.js` | Saves the app on the phone so the card opens with no internet |
-| `manifest.json`, `icon-*.png` | Lets the site be installed on the home screen like an app |
-| `test.html` | Open it to check every field reaches the tapped card (should say "All tests passed") |
+| `index.html` | Tag Builder: enter details, copy the link, write or read a sticker |
+| `t.html` | The emergency card a tapped band opens |
+| `menu.html`, `api/menu.js` | Menu check |
+| `login.html` | Patient login: edit your own details, open your card and the menu check |
+| `admin.html` | Team portal: search, edit and add patients |
+| `api/patient.js`, `api/_db.js` | Patient records, passwords and PINs |
+| `api/upload.js` | Report upload (PDF or photo, up to 4 MB) |
+| `sw.js`, `manifest.json`, `icon-*.png` | Offline use and home-screen install |
+| `test.html` | Browser tests: open it and wait for "All tests passed" |
+| `tests/api.test.mjs` | Server tests: run `npm test` |
+| `docs/` | Screenshots used on this page |
 
-Plain HTML, CSS and JavaScript. No build step, no libraries.
+## What's next
 
-## Write a band
+- Health sensors, such as heart rate and blood oxygen
+- Automatic alerts to the emergency contact
 
-1. On an Android phone, turn on NFC and open the live site in **Chrome**.
-2. Fill in the patient (or tap **Sample: Ravi**), then tap **Write to tag** and hold the sticker on the back of the phone.
-3. Other phones: copy the link and the text into the NFC Tools app (link first, then text).
+## Team
 
-## Privacy
+First-semester MES project at **PES University**, guided by **Dr. Satish S.V.**
 
-Patient details are never stored in this repository: they live only in the link and on the sticker.
-Anyone who has a patient's link (or taps their band) can read it, so never put Aadhaar, policy or bank numbers in it.
-
-## Limits
-
-- A phone that has never opened MEDIGUARD and has no internet can't open the card. Only an NFC reader app shows the link or the backup text.
-- Everything must fit in the sticker's 888 bytes, about 500–600 letters of details after the basics. The builder's byte meter shows what is left and blocks writing when it's too long.
-- After an upload, GitHub can take up to about 10 minutes to serve the new version.
+Paarth Khandelwal · Pranav B · Prakhya

@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#d42b2b">
 <style>
-/* The page a tapped MEDIGUARD band opens. Everything comes from the link itself (after #),
-   so it works offline and nothing about the patient is stored on any server. */
+/* The page a tapped MEDIGUARD band opens. The basics come from the link itself (after #),
+   so they work offline. Saved patients (link has an id) then load the newest details from the online database. */
 body{margin:0;background:#f6f7f9;color:#111418;font:17px/1.5 system-ui,sans-serif}
 main{max-width:560px;margin:0 auto;padding:14px}
 .top{background:#d42b2b;color:#fff;border-radius:16px 16px 0 0;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
