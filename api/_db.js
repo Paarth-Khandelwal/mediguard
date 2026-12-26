@@ -26,12 +26,12 @@ export async function tooMany(key, max) {
 // The caller's internet address (Vercel puts it first in x-forwarded-for)
 export const callerIp = (request) => (request.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
 
-// Team password check with lock-out: 10 wrong tries from one address -> blocked for 15 minutes.
+// Admin password check with lock-out: 10 wrong tries from one address -> blocked for 15 minutes.
 // Returns null when allowed, or the reply to send back.
 export async function teamCheck(request, password) {
   const key = "fail:team:" + callerIp(request);
   if (await tooMany(key, 10)) return reply({ error: "Too many wrong passwords. Wait 15 minutes." }, 429);
-  if (!process.env.TEAM_PASSWORD || password !== process.env.TEAM_PASSWORD) return reply({ error: "Wrong team password" }, 401);
+  if (!process.env.TEAM_PASSWORD || password !== process.env.TEAM_PASSWORD) return reply({ error: "Wrong admin password" }, 401);
   await redis("DEL", key);
   return null;
 }

@@ -1,7 +1,7 @@
 // MEDIGUARD patient records (runs on Vercel). Database: Upstash Redis, through ./_db.js.
 //   GET  /api/patient?id=XXXXXXXXXX                    -> one record (anyone with the ID, like tapping the band)
-//   POST {action:"save", password, id?, record, pin?}   -> team: creates or updates a record (and the patient's PIN)
-//   POST {action:"list", password}                      -> team: all patients
+//   POST {action:"save", password, id?, record, pin?}   -> admin: creates or updates a record (and the patient's PIN)
+//   POST {action:"list", password}                      -> admin: all patients
 //   POST {action:"login", id, pin}                      -> patient: their own record
 //   POST {action:"update", id, pin, record}             -> patient: changes their own details (not reports)
 // Records use the same short field names as the tag link (n = name, al = allergies, ...).
@@ -36,7 +36,7 @@ function cleanRecord(input) {
 async function patientCheck(id, pin) {
   if (!isId(id) || !isPin(pin)) return { res: reply({ error: "Enter your 10-character ID and 6-digit PIN" }, 400) };
   const key = "fail:pin:" + id;
-  if (await tooMany(key, 5)) return { res: reply({ error: "Too many wrong PINs. Wait 15 minutes, or ask your team." }, 429) };
+  if (await tooMany(key, 5)) return { res: reply({ error: "Too many wrong PINs. Wait 15 minutes, or ask your MEDIGUARD admin." }, 429) };
   const stored = await redis("GET", "pin:" + id);
   if (!stored || stored !== (await hashPin(id, pin))) return { res: reply({ error: "Wrong ID or PIN" }, 401) };
   await redis("DEL", key);
@@ -65,14 +65,14 @@ export async function POST(request) {
     if (!next.n) return reply({ error: "Your name can't be empty" }, 400);
     if (!next.al) return reply({ error: 'Allergies can\'t be empty: write "None" if you have none' }, 400);
     if (!hasPhone(next.ep)) return reply({ error: NEED_PHONE }, 400);
-    if (rec.rp) next.rp = rec.rp; else delete next.rp; // reports are added by the team only
+    if (rec.rp) next.rp = rec.rp; else delete next.rp; // reports are added by the admin only
     next.updated = new Date().toISOString();
     next.by = "patient";
     await redis("SET", "patient:" + body.id, JSON.stringify(next));
     return reply({ updated: next.updated });
   }
 
-  // ---- Team actions (team password, with lock-out) ----
+  // ---- Admin actions (admin password, with lock-out) ----
   const denied = await teamCheck(request, body.password);
   if (denied) return denied;
 

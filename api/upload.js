@@ -1,5 +1,5 @@
 // MEDIGUARD report upload (runs on Vercel, not on GitHub Pages).
-// The builder sends one PDF or photo plus the team password; we store it in Vercel Blob
+// The builder sends one PDF or photo plus the admin password; we store it in Vercel Blob
 // and send back its link, which then goes inside the patient's detailed link.
 import { put } from "@vercel/blob";
 import { reply, teamCheck } from "./_db.js";
@@ -11,7 +11,7 @@ export async function POST(request) {
   let form;
   try { form = await request.formData(); } catch { return reply({ error: "Send the file as a form" }, 400); }
 
-  // Team password (TEAM_PASSWORD in Vercel), with lock-out after 10 wrong tries. Without it anyone could fill our storage.
+  // Admin password (TEAM_PASSWORD in Vercel), with lock-out after 10 wrong tries. Without it anyone could fill our storage.
   const denied = await teamCheck(request, form.get("password"));
   if (denied) return denied;
 
