@@ -9,7 +9,7 @@ globalThis.fetch = async (url, opts) => {
   }
   const [cmd, ...a] = JSON.parse(opts.body); let result = null; // stand-in for Upstash Redis
   if (cmd === "GET") result = store.get(a[0]) ?? null;
-  else if (cmd === "SET") { store.set(a[0], a[1]); result = "OK"; }
+  else if (cmd === "SET") { if (!a.includes("NX") || !store.has(a[0])) { store.set(a[0], a[1]); result = "OK"; } }
   else if (cmd === "DEL") result = store.delete(a[0]) ? 1 : 0;
   else if (cmd === "MGET") result = a.map((k) => store.get(k) ?? null);
   else if (cmd === "INCR") { result = (Number(store.get(a[0])) || 0) + 1; store.set(a[0], String(result)); }
@@ -65,7 +65,17 @@ await call(patient.POST, { action: "save", password: "team-pw", id, pin: "111222
 [s] = await call(patient.POST, { action: "login", id, pin: "111222" });
 ok("team resetting the PIN unlocks the patient", s === 200);
 
+let many = await Promise.all(Array.from({ length: 30 }, () => call(patient.POST, { action: "login", id, pin: "000000" })));
+ok("30 wrong PINs at the same moment: only 5 are checked", many.filter(([s]) => s === 401).length === 5);
+await call(patient.POST, { action: "save", password: "team-pw", id, pin: "111222", record: { n: "Meera Shah", al: "Peanuts", ep: "+91 99000 67890" } });
+for (let i = 0; i < 7; i++) [s] = await call(patient.POST, { action: "login", id, pin: "111222" });
+ok("right PIN many times never locks", s === 200);
+
 // ---- Team password lock-out: 10 wrong from one address ----
+many = await Promise.all(Array.from({ length: 30 }, () => call(patient.POST, { action: "list", password: "guess" }, "8.8.8.8")));
+ok("30 wrong passwords at the same moment: only 10 are checked", many.filter(([s]) => s === 401).length === 10);
+for (let i = 0; i < 12; i++) [s] = await call(patient.POST, { action: "list", password: "team-pw" }, "7.7.7.7");
+ok("right password many times never locks", s === 200);
 for (let i = 0; i < 10; i++) [s] = await call(patient.POST, { action: "list", password: "guess" + i }, "9.9.9.9");
 ok("wrong team password refused", s === 401);
 [s] = await call(patient.POST, { action: "list", password: "team-pw" }, "9.9.9.9");
@@ -74,6 +84,7 @@ ok("11th try from same address locked even with right password", s === 429);
 ok("other addresses unaffected; list shows who edited", s === 200 && j.patients.length >= 1 && j.patients.some((p) => p.by));
 [s] = await call(patient.POST, "not json");
 ok("garbage body refused", s === 400);
+ok("empty (null) body refused, no crash", (await call(patient.POST, "null").catch(() => [500]))[0] === 401 && (await call(menu.POST, "null").catch(() => [500]))[0] === 400);
 
 // ---- Menu check ----
 google.reply = { candidates: [{ content: { parts: [{ text: '```json\n{"readable":true,"dishes":[{"name":"Kung Pao Chicken","verdict":"avoid","reason":"peanuts"},{"name":"Gulab Jamun","verdict":"maybe","reason":"sugar"}]}\n```' }] } }] };
