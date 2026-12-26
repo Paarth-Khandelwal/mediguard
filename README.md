@@ -37,7 +37,7 @@ MEDIGUARD puts those answers on a band with a small NFC sticker. Anyone can tap 
 2. Change any detail and watch the phone preview update.
 3. Tap **Copy link** and open the link on a phone. That is the card a tapped band shows.
 
-The admin portal, patient login and menu check work with patients saved by the team, so they need a team password or a patient ID.
+The admin portal, patient login and menu check work with saved patients, so they need the admin password or a patient ID.
 
 ## Features
 
@@ -46,7 +46,7 @@ The admin portal, patient login and menu check work with patients saved by the t
 - **Works offline:** the basics are stored on the band. A phone that has opened MEDIGUARD once can show them without internet.
 - **Always up to date:** edit a saved patient online and the same band shows the new details. No rewriting.
 - **AI menu check:** photograph a restaurant menu and see which dishes to avoid.
-- **Two portals:** the team manages all patients and reports. Patients log in with an ID and PIN to update their own details.
+- **Two portals:** the admin manages all patients and reports. Patients log in with an ID and PIN to update their own details.
 
 ## Architecture
 
@@ -59,7 +59,7 @@ flowchart TB
     API <--> AI["Google Gemini<br/>menu photos"]
 ```
 
-1. **Create.** The team types the patient's details into the Tag Builder and saves them. The record gets a random 10-character ID.
+1. **Create.** The admin types the patient's details into the Tag Builder and saves them. The record gets a random 10-character ID.
 2. **Write.** The builder writes a link to the sticker. It holds the basics and the ID, and must fit in the sticker's 888 bytes.
 3. **Tap.** Any phone that reads NFC opens the link. The basics appear straight away, from the band itself.
 4. **Refresh.** If the phone is online, the card then loads the newest full record.
@@ -128,7 +128,7 @@ This is a student project, not a certified medical device. **Please use made-up 
 - **Saved patients** are stored in the online database, and their reports in online file storage. PINs are stored only as a hash.
 - **Anyone who taps the band, or has the patient's link or ID, can read the record.** This is on purpose, so that a stranger can help. Anyone with a report's link can open that report. Never enter Aadhaar, policy or bank numbers.
 - **Menu check** sends Google the menu photo and the patient's allergies, allergy reactions, conditions and medicines. It does not send the name, phone number or ID.
-- **Wrong guesses are limited.** Five wrong PINs lock that ID for 15 minutes. Ten wrong team passwords lock that internet address for 15 minutes.
+- **Wrong guesses are limited.** Five wrong PINs lock that ID for 15 minutes. Ten wrong admin passwords lock that internet address for 15 minutes.
 
 ## Known limits
 
@@ -144,7 +144,7 @@ This is a student project, not a certified medical device. **Please use made-up 
 | `t.html` | The emergency card a tapped band opens |
 | `menu.html`, `api/menu.js` | Menu check |
 | `login.html` | Patient login: edit your own details, open your card and the menu check |
-| `admin.html` | Team portal: search, edit and add patients |
+| `admin.html` | Admin portal: search, edit and add patients |
 | `api/patient.js`, `api/_db.js` | Patient records, passwords and PINs |
 | `api/upload.js` | Report upload (PDF or photo, up to 4 MB) |
 | `sw.js`, `manifest.json`, `icon-*.png` | Offline use and home-screen install |
@@ -157,8 +157,8 @@ This is a student project, not a certified medical device. **Please use made-up 
 - Health sensors, such as heart rate and blood oxygen
 - Automatic alerts to the emergency contact
 
-## Team
+## Author
+
+Built by **Paarth Khandelwal** ([@Paarth-Khandelwal](https://github.com/Paarth-Khandelwal)).
 
 First-semester MES project at **PES University**, guided by **Dr. Satish S.V.**
-
-Paarth Khandelwal · Pranav B · Prakhya
