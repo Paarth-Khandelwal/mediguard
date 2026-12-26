@@ -59,6 +59,8 @@ The device's own font, so pages open fast and offline: Segoe UI on Windows, the 
 
 ## Icon
 
+A white shield with a heartbeat on MEDIGUARD red. Never use a plain cross: the red cross and the white-on-red cross are protected emblems.
+
 Use [`icon-512.png`](../icon-512.png) as it is: no stretching, recolouring or effects. Keep it at 22 px or larger, with the name beside it.
 
 ## Pictures
