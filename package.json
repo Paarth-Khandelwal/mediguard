@@ -7,6 +7,6 @@
     "test": "node tests/api.test.mjs"
   },
   "dependencies": {
-    "@vercel/blob": "latest"
+    "@vercel/blob": "^3.0.1"
   }
 }
