@@ -161,4 +161,8 @@ This is a student project, not a certified medical device. **Please use made-up 
 
 Built by **Paarth Khandelwal** ([@Paarth-Khandelwal](https://github.com/Paarth-Khandelwal)).
 
-First-semester MES project at **PES University**, guided by **Dr. Satish S.V.**
+First-semester MES project at **PES University**.
+
+## License
+
+Released under the [MIT License](LICENSE).
