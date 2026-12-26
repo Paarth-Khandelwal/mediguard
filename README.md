@@ -42,7 +42,7 @@ flowchart LR
     Phone <-- "latest details" --> API["Vercel functions"]
     API <--> DB[("Upstash Redis<br/>patient records")]
     API --> Blob[("Vercel Blob<br/>reports")]
-    API <-- "menu photo" --> AI["Google Gemini"]
+    API <--> AI["Google Gemini<br/>menu photos"]
 ```
 
 1. **Create.** The team types the patient's details into the Tag Builder and saves them. The record gets a random 10-character ID.
