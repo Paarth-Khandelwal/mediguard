@@ -151,7 +151,7 @@ This is a student project, not a certified medical device. **Please use made-up 
 | `sw.js`, `manifest.json`, `icon-*.png` | Offline use and home-screen install |
 | `test.html` | Browser tests: open it and wait for "All tests passed" |
 | `tests/api.test.mjs` | Server tests: run `npm test` |
-| `docs/` | Screenshots used on this page |
+| `docs/` | Screenshots used on this page, and the [brand guide](docs/brand-guidelines.md) |
 
 ## Roadmap
 

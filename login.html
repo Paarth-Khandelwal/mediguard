@@ -29,11 +29,11 @@ main:has(#loginBox:not([hidden])) #hello{text-align:center}
 
   <!-- 1. Log in -->
   <form class="box" id="loginBox">
-    <div><label for="lid">Record ID <small>(10 letters and numbers, from your team)</small></label><input id="lid" maxlength="10" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
+    <div><label for="lid">Record ID <small>(10 letters and numbers, from your MEDIGUARD admin)</small></label><input id="lid" maxlength="10" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
     <div><label for="lpin">PIN <small>(6 digits)</small></label><input id="lpin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></div>
     <button class="primary" id="loginBtn" type="submit">Log in</button>
     <div class="msg" id="loginMsg" aria-live="polite"></div>
-    <p class="note">Forgot your PIN? Ask your MEDIGUARD team to set a new one.</p>
+    <p class="note">Forgot your PIN? Ask your MEDIGUARD admin to set a new one.</p>
   </form>
 
   <!-- 2. Logged in -->
@@ -84,7 +84,7 @@ main:has(#loginBox:not([hidden])) #hello{text-align:center}
       <div><label for="f-x">Anything else a doctor should know</label><textarea id="f-x" maxlength="600"></textarea></div>
       </section>
       <div class="box save"><div class="in"><button class="primary" id="saveBtn" type="submit">Save my changes</button><div class="msg" id="saveMsg" aria-live="polite"></div></div></div>
-      <p class="note">Your emergency card online shows changes at once. The basics written on your band update only when your team writes it again. Test results and scans are added by your team.</p>
+      <p class="note">Your emergency card online shows changes at once. The basics written on your band update only when your admin writes it again. Test results and scans are added by your admin.</p>
     </form>
   </div>
 </main>
@@ -93,7 +93,7 @@ main:has(#loginBox:not([hidden])) #hello{text-align:center}
 const el=id=>document.getElementById(id);
 const API="https://mediguard-inky.vercel.app/api/"; // same as in index.html
 const offline=()=>{throw new Error("No connection. Check your internet and try again.")}; // instead of the browser's "Failed to fetch"
-// The record's short field names (same as the band link and the database); "rp" (reports) is team-only
+// The record's short field names (same as the band link and the database); "rp" (reports) is admin-only
 const KEYS=["n","a","b","al","r","c","m","s","en","ep","d","dp","h","ho","v","i","no","x"];
 const say=(id,t,kind)=>{el(id).textContent=t;el(id).className="msg "+(kind||"")};
 const typed=()=>JSON.stringify(KEYS.map(k=>el("f-"+k).value.trim()));
@@ -145,7 +145,7 @@ el("editBox").addEventListener("submit",async e=>{
   if(!rec.n){say("saveMsg","Your name can't be empty.","bad");invalid("f-n","Type your name.");return}
   if(!rec.al){say("saveMsg",'Allergies can\'t be empty: write "None" if you have none.',"bad");invalid("f-al",'Write your allergies, or "None".');return}
   if(rec.ep.replace(/\D/g,"").length<7){say("saveMsg","Add an emergency phone number: the card's Call button needs it.","bad");invalid("f-ep","Type the full phone number.");return}
-  if(rec.d&&!/^dr\.?\s/i.test(rec.d))rec.d="Dr. "+rec.d; // same automatic "Dr." as the team's builder
+  if(rec.d&&!/^dr\.?\s/i.test(rec.d))rec.d="Dr. "+rec.d; // same automatic "Dr." as the builder
   say("saveMsg","Saving…","wait");el("saveBtn").disabled=true;
   try{
     const j=await post({action:"update",id:who.id,pin:who.pin,record:rec});

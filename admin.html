@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="theme.css">
 <script src="theme.js"></script>
 <style>
-/* Admin portal: log in with the team password, see every patient, open one in the builder.
+/* Admin portal: log in with the admin password, see every patient, open one in the builder.
    Laid out like a desktop file manager: only the patient list and the side panes scroll. */
 *{box-sizing:border-box}
 body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--window);color:var(--text);font:14px/1.45 var(--font)}
@@ -136,7 +136,7 @@ aside h2{font-size:20px;font-weight:600;line-height:1.25;margin:0;overflow-wrap:
 <main class="login" id="loginBox">
   <form id="loginForm">
     <h2>Log in</h2>
-    <div><label for="pw">Team password</label><input class="field" id="pw" type="password" autocomplete="current-password"></div>
+    <div><label for="pw">Admin password</label><input class="field" id="pw" type="password" autocomplete="current-password"></div>
     <button class="btn main" id="loginBtn" type="submit">Log in</button>
     <div class="msg" id="loginMsg" aria-live="polite"></div>
     <p class="note">10 wrong tries from one internet connection locks it for 15 minutes.</p>
@@ -192,7 +192,7 @@ const say=(id,t,kind)=>{el(id).textContent=t;el(id).className="msg "+(kind||"")}
 const app=el("dash");
 let patients=[], shown=[], selected=null, group="all", sort={key:"updated",dir:-1};
 
-// The team password stays only in this browser tab (sessionStorage): the builder reads it from there, and closing the tab forgets it
+// The admin password stays only in this browser tab (sessionStorage): the builder reads it from there, and closing the tab forgets it
 async function list(pw){
   const res=await fetch(API+"patient",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:"list",password:pw})}).catch(offline);
   const j=await res.json().catch(()=>({}));
@@ -315,7 +315,7 @@ async function enter(pw){
 }
 el("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  if(!el("pw").value){say("loginMsg","Type the team password.","bad");return}
+  if(!el("pw").value){say("loginMsg","Type the admin password.","bad");return}
   say("loginMsg","Logging in…");el("loginBtn").disabled=true;
   try{await enter(el("pw").value);el("pw").value="";say("loginMsg","")}
   catch(err){say("loginMsg",err.message,"bad")}
