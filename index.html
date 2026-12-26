@@ -7,101 +7,59 @@
 <title>MEDIGUARD Tag Builder</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#d42b2b">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
 <style>
-/* VOICE: calm, clinical, trustworthy; a tool a nurse would read in a hurry.
-   IDEA: a hospital wristband + the phone screen that appears when you tap it.
-   PICTURE: live phone preview showing exactly what a bystander sees, beside the form.
-   COLOUR and TYPE: white ground, deep ink, one medical red for alerts; Atkinson Hyperlegible (built for legibility).
-   LAYOUT: modest title, then form column + sticky phone preview; stacks to title, preview, form on phones. */
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0e1114);--ink:light-dark(#111418,#eef1f4);--mute:light-dark(#5b6470,#9aa4b0);
---line:light-dark(#e3e6ea,#262c33);--panel:light-dark(#f6f7f9,#161a1f);--red:#d42b2b;--redsoft:light-dark(#fdecec,#3a1616);
---redtext:light-dark(#a11f1f,#ff6b6b);--ok:light-dark(#127a4a,#4fd197);--warn:light-dark(#b35c00,#f0a24a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.cross{width:40px;height:40px;flex:none}
-h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;text-wrap:balance}
-.sub{color:var(--mute);margin:6px 0 0;max-width:62ch}
-.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,48px);margin-top:28px;align-items:start}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.preview{order:-1}}
-form{display:grid;gap:14px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
-label{font-weight:700;font-size:14px;display:block;margin-bottom:5px}
-label small{font-weight:400;color:var(--mute)}
-input,select,textarea{width:100%;font:inherit;font-size:16px;line-height:1.4;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;min-height:44px}
-textarea{resize:vertical;min-height:64px}
-input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--red) 45%,transparent);outline-offset:1px;border-color:var(--red)}
-.btns{display:flex;flex-wrap:wrap;gap:10px}
-button{font:inherit;font-weight:700;font-size:15px;line-height:1;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-button.primary{background:var(--red);border-color:var(--red);color:#fff}
-.preview{position:sticky;top:16px}
-@media(max-width:860px){.preview{position:static}}
-.phone{margin:0 auto;width:min(320px,100%);border-radius:36px;padding:12px;background:#15181c;box-shadow:0 24px 50px -20px rgba(0,0,0,.45),inset 0 0 0 2px #2b3037}
+/* The form on the left, and on the right the phone screen a bystander sees after tapping the band.
+   The phone preview keeps the real card's colours in both themes (see t.html). */
+:root{--red:var(--accent);--ok:var(--good)} /* names the script uses for the byte meter */
+.band{padding:0 16px 16px;max-width:1240px;margin:0 auto}
+.sub{color:var(--text-2);margin:20px 0;max-width:75ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:16px;align-items:start}
+form{display:grid;gap:16px}
+.preview{position:sticky;top:68px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.preview{order:-1;position:static}}
+.phone{margin:0 auto;width:min(320px,100%);border-radius:36px;padding:12px;background:#0b0d0f;box-shadow:0 20px 40px -20px rgb(0 0 0/.5),inset 0 0 0 2px #3a4048}
 .screen{border-radius:26px;background:#fff;color:#111418;overflow:hidden;min-height:470px}
-.notch{width:90px;height:20px;border-radius:0 0 12px 12px;background:#15181c;margin:0 auto}
+.notch{width:90px;height:20px;border-radius:0 0 12px 12px;background:#0b0d0f;margin:0 auto}
 .toast{margin:12px 12px 0;padding:8px 12px;border-radius:12px;background:#eef1f4;font-size:13px;color:#4a525c}
 .card{margin:12px;border-radius:16px;border:1.5px solid #f0caca;overflow:hidden}
-.card-top{background:var(--red);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.card-top b{font-size:15px;letter-spacing:.02em}
-.blood{background:#fff;color:var(--red);font-weight:700;border-radius:999px;padding:3px 10px;font-size:15px;white-space:nowrap}
-.card-body{padding:12px 14px;display:grid;gap:9px}
+.card-top{background:#d42b2b;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card-top b{font-size:15px}
+.blood{background:#fff;color:#c22626;font-weight:700;border-radius:999px;padding:3px 10px;font-size:15px;white-space:nowrap}
+.card-body{padding:12px 14px;display:grid;gap:9px;overflow-wrap:anywhere}
 .nm{font-size:22px;font-weight:700;line-height:1.1}
 .kv{font-size:14px}.kv span{display:block;color:#5b6470;font-size:12px}
-.alert{background:#fdecec;border-radius:10px;padding:8px 10px}
-.alert span{color:#a11f1f}
-.more{display:block;border:1.5px solid #d42b2b;color:#a11f1f;border-radius:10px;padding:9px 10px;font-weight:700;font-size:14px;text-decoration:none;text-align:center}
-.details{border-top:1px solid var(--line)}
-.details .grid{margin-top:0}
-.linkline{font:14px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;margin:0;color:var(--mute)}
-.call{display:block;text-align:center;background:#127a4a;color:#fff;border-radius:12px;padding:12px;font-weight:700;text-decoration:none;margin:0 12px 14px}
-.meter{margin-top:16px}
-.bar{height:10px;border-radius:999px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.alert{background:#fdecec;border-radius:10px;padding:8px 10px}.alert span{color:#a11f1f}
+.page .more{display:block;border:1.5px solid #d42b2b;color:#a11f1f;border-radius:10px;padding:9px 10px;font-weight:700;font-size:14px;text-decoration:none;text-align:center}
+.page .call{display:block;text-align:center;background:#127a4a;color:#fff;border-radius:12px;padding:12px;font-weight:700;text-decoration:none;margin:0 12px 14px}
+.bar{height:8px;border-radius:999px;background:var(--raised);border:1px solid var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ok);transition:width .25s}
-.meter p{margin:6px 0 0;font-size:14px;color:var(--mute)}
-.meter b.over{color:var(--redtext)}
-pre{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Consolas,monospace;margin:0}
-h2{font-size:22px;line-height:1.15;margin:0 0 12px}
+.meter p{margin:6px 0 0;font-size:14px;color:var(--text-2)}.meter b.over{color:var(--accent)}
+.linkline{font:14px/1.5 "Cascadia Mono",Consolas,monospace;overflow-wrap:anywhere;margin:0;color:var(--text-2)}
+pre{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 "Cascadia Mono",Consolas,monospace;margin:0}
 .steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:12px}
-.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start}
-.steps li::before{content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--redsoft);color:var(--redtext);font-weight:700;display:grid;place-items:center}
-.note{font-size:13px;color:var(--mute);margin-top:10px}
-.out{display:grid;gap:10px}
-.copied{color:var(--ok);font-weight:700;font-size:14px;min-height:1.2em}
-button:disabled{opacity:.45;cursor:not-allowed}
-.phone-in{display:grid;grid-template-columns:minmax(0,6.2em) minmax(0,1fr);gap:6px}
-.phone-in select{padding-right:4px}
-.prefix-in{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
-.prefix-in span{font-weight:700}
-.plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.plist li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
-.plist small{color:var(--mute)}
-.nfc{border:1.5px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px}
-.nfc h3{margin:0;font-size:17px}
-.nfc p{margin:0;font-size:14px;color:var(--mute)}
-.nfcmsg{font-weight:700;font-size:14px;min-height:1.2em;color:var(--mute)}
-.nfcmsg.good{color:var(--ok)}.nfcmsg.bad{color:var(--redtext)}.nfcmsg.wait{color:var(--warn)}
-@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--alert);color:var(--accent);font-weight:600;font-size:14px;display:grid;place-items:center}
+.copied{color:var(--ok);font-weight:600;font-size:14px}.copied:empty,.nfcmsg:empty{position:absolute}
+.phone-in{display:grid;grid-template-columns:minmax(0,7.2em) minmax(0,1fr);gap:6px}.page .phone-in select{padding:10px 4px}
+.prefix-in{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}.prefix-in span{font-weight:600}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}.plist:empty{display:none}
+.plist li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.nfc{border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:12px}
+.nfc p{margin:0;font-size:14px;color:var(--text-2)}
+.nfcmsg{font-weight:600;font-size:14px;color:var(--text-2)}
+.nfcmsg.good{color:var(--ok)}.nfcmsg.bad{color:var(--accent)}.nfcmsg.wait{color:var(--warn)}
+@media(max-width:560px){.top .btn{padding:0 10px}}
 </style>
 </head>
-<body>
+<body class="page">
+<header class="top"><img src="icon-192.png" alt=""><h1>MEDIGUARD Tag Builder</h1><a class="btn" href="admin.html">Admin</a><button class="icon" id="theme" type="button" title="Switch dark or light" aria-label="Switch dark or light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7M12 12h9M12 16h7"/></svg></button></header>
 <div class="band">
-  <header>
-    <svg class="cross" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#d42b2b"/><path d="M16 8h8v8h8v8h-8v8h-8v-8H8v-8h8z" fill="#fff"/></svg>
-    <div>
-      <h1>MEDIGUARD Tag Builder</h1>
-      <p class="sub">Fill in a patient's details and the detailed link is ready at once, on any laptop or phone. Write it to an NTAG216 sticker: a tap opens the patient's card, even without internet once MEDIGUARD has been opened on that phone.</p>
-    </div>
-  </header>
+  <p class="sub">Fill in a patient's details and the detailed link is ready at once, on any laptop or phone. Write it to an NTAG216 sticker: a tap opens the patient's card, even without internet once MEDIGUARD has been opened on that phone.</p>
 
   <div class="grid">
-    <section>
+    <section class="box">
       <form id="f" autocomplete="off">
         <div class="btns" aria-label="Sample patients">
           <button type="button" data-p="0">Sample: Ravi (asthma)</button>
@@ -155,12 +113,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </div>
 </div>
 
-<div class="band details">
-  <h2>More details <small style="font-weight:400;color:var(--mute);font-size:16px">(packed into the detailed link on the tag)</small></h2>
-  <p class="sub" style="margin:0 0 20px">These go inside the tag's link, so there is nothing to download or upload. Keep them short: the whole tag holds 888 bytes, and the meter above shows what is left.</p>
+<div class="band">
+  <h2>More details <small style="font-size:16px">(packed into the detailed link on the tag)</small></h2>
+  <p class="sub" style="margin:4px 0 16px">These go inside the tag's link, so there is nothing to download or upload. Keep them short: the whole tag holds 888 bytes, and the meter above shows what is left.</p>
   <div class="grid">
-    <section>
-      <div style="display:grid;gap:14px">
+    <section class="box">
+      <div style="display:grid;gap:16px">
         <div><label for="reactions">Allergy reactions <small>(what happens, how bad)</small></label><textarea id="reactions" maxlength="400" placeholder="e.g. Penicillin: hives and throat swelling in 2019, needed adrenaline"></textarea></div>
         <div><label for="history">Past surgeries and hospital stays</label><textarea id="history" maxlength="600" placeholder="e.g. 2021 appendix removed, Manipal Hospital"></textarea></div>
         <div><label for="schedule">Full medicine schedule <small>(doses and times)</small></label><textarea id="schedule" maxlength="600" placeholder="e.g. Metformin 500 mg - 8 am and 8 pm after food"></textarea></div>
@@ -175,7 +133,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
         </div>
         <div><label for="more">Anything else a doctor should know</label><textarea id="more" maxlength="600" placeholder="e.g. Pregnant (24 weeks), fainting episodes, implants"></textarea></div>
         <div class="nfc">
-          <h3>Test results and scans <small style="font-weight:400;color:var(--mute)">(PDF or photo, opened online)</small></h3>
+          <h3>Test results and scans <small>(PDF or photo, opened online)</small></h3>
           <div class="row">
             <div><label for="reportname">Report name</label><input id="reportname" maxlength="40" placeholder="e.g. Chest X-ray 2025"></div>
             <div><label for="reportfile">File <small>(up to 4 MB)</small></label><input id="reportfile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"></div>
@@ -187,8 +145,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
         </div>
       </div>
     </section>
-    <section style="display:grid;gap:14px;align-content:start">
-      <h3 style="margin:0">The detailed link</h3>
+    <section class="box">
+      <h3>The detailed link</h3>
       <p style="margin:0">It updates as you type. Open it on any laptop or phone to see the patient's full card, or copy it to send.</p>
       <div class="btns">
         <button class="primary" id="openlink" type="button">Open detailed page</button>
@@ -197,7 +155,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <div class="copied" id="copied2" aria-live="polite"></div>
       <p class="note">Anyone who has the link or taps the band can read it, so never put Aadhaar, policy or bank numbers in it.</p>
       <div class="nfc">
-        <h3>Online record <small style="font-weight:400;color:var(--mute)">(database, team only · <a href="admin.html">Admin portal</a>)</small></h3>
+        <h3>Online record <small>(database, team only · <a href="admin.html">Admin portal</a>)</small></h3>
         <div><label for="teampw">Team password</label><input id="teampw" type="password" autocomplete="off"></div>
         <div><label for="pid">Record ID</label><input id="pid" readonly placeholder="Given the first time you save"></div>
         <div><label for="ppin">Patient PIN <small>(6 digits, for the patient's login page; leave empty to keep the current one)</small></label><input id="ppin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="e.g. 482915"></div>
@@ -212,7 +170,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 <div class="band">
   <div class="grid">
-    <section class="out">
+    <section class="box">
       <h2>What goes on the tag</h2>
       <p style="margin:0;font-weight:700">1. Detailed link (first record)</p>
       <p class="linkline" id="linkline"></p>
@@ -233,9 +191,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
         <div class="nfcmsg" id="nfcmsg" aria-live="polite"></div>
       </div>
     </section>
-    <section>
+    <section class="box">
       <h2>How to write it to the sticker</h2>
-      <p class="note" style="margin:0 0 12px">On Android Chrome, the <b>Write to tag</b> button does it in one step. On any other phone, use the NFC Tools app:</p>
+      <p class="note">On Android Chrome, the <b>Write to tag</b> button does it in one step. On any other phone, use the NFC Tools app:</p>
       <ol class="steps">
         <li><div>Install <b>NFC Tools</b> (free, by wakdev) on an Android phone and turn on NFC in Settings.</div></li>
         <li><div>Tap <b>Copy link</b>. In NFC Tools go to <b>Write</b> → <b>Add a record</b> → <b>URL / URI</b>, paste it and tap <b>OK</b>. The link must be the <b>first</b> record.</div></li>

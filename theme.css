@@ -1,0 +1,51 @@
+/* Shared look of the builder, admin, patient login and menu check pages.
+   The emergency card (t.html) does not use it: that page stays bright, simple and the same for everyone. */
+:root{
+  --window:#17181b;--surface:#1e2024;--raised:#282b30;--selected:#31353c;
+  --hover:rgb(255 255 255/.05);--press:rgb(255 255 255/.09);--line:rgb(255 255 255/.1);--field:rgb(255 255 255/.42);
+  --text:#f2f3f5;--text-2:#b6bac2;--text-3:#a3a9b3;
+  --accent:#ff9494;--on-accent:#2b0a0a;--alert:#3a2226;--warn:#f3c27a;--warn-soft:#352b1c;--good:#7fd6a8;--good-soft:#1c3227;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  color-scheme:dark;
+}
+:root[data-theme=light]{
+  --window:#eceef2;--surface:#fff;--raised:#f5f6f8;--selected:#e6e9ee;
+  --hover:rgb(0 0 0/.04);--press:rgb(0 0 0/.08);--line:rgb(0 0 0/.12);--field:rgb(0 0 0/.5);
+  --text:#15171a;--text-2:#4a505a;--text-3:#59606b;
+  --accent:#b92222;--on-accent:#fff;--alert:#fdecec;--warn:#7d4a00;--warn-soft:#fff4e0;--good:#0f6b40;--good-soft:#e8f6ee;
+  color-scheme:light;
+}
+[hidden]{display:none!important}
+
+/* Everything below is for the pages with <body class="page"> (the admin page has its own desktop layout) */
+html:has(.page){scroll-padding:68px 0 96px}
+.page{margin:0;min-height:100vh;background:var(--window);color:var(--text);font:16px/1.5 var(--font);overflow-x:clip}
+.page *{box-sizing:border-box;min-width:0}
+.page .top{position:sticky;top:0;z-index:5;height:52px;display:flex;align-items:center;gap:8px;padding:0 12px 0 16px;background:var(--window);border-bottom:1px solid var(--line)}
+.page .top img{width:22px;height:22px;border-radius:5px}
+.page .top h1{flex:1;margin:0;font-size:16px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.page .box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:16px;align-content:start}
+.page h2{font-size:20px;font-weight:600;line-height:1.25;margin:0}
+.page h3{font-size:16px;font-weight:600;margin:0}
+.page a{color:var(--accent)}
+.page label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.page small{font-weight:400;color:var(--text-2)}
+.page .note{font-size:13px;color:var(--text-2);margin:0}
+.page input,.page select,.page textarea{width:100%;font:16px/1.4 var(--font);color:var(--text);background:var(--raised);border:1px solid var(--field);border-radius:8px;padding:10px 12px;min-height:44px}
+.page textarea{resize:vertical;min-height:64px}
+.page ::placeholder{color:var(--text-3);opacity:1}
+.page :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.page button,.page .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;font:600 15px/1.3 var(--font);text-align:center;text-decoration:none;color:var(--text);background:var(--raised);border:1px solid var(--line);border-radius:8px;cursor:pointer;transition:background .12s}
+.page button:hover,.page .btn:hover{background:var(--selected)}
+.page .primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.page .primary:hover{background:color-mix(in srgb,var(--accent) 90%,var(--text))}
+.page button:disabled{opacity:.5;cursor:not-allowed}
+.page .icon{background:none;border:0;padding:0;width:44px;flex:none}.page .icon:hover{background:var(--press)}
+.page .icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+.page .btns{display:flex;flex-wrap:wrap;gap:8px}
+.page .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.page .msg{font-weight:600;font-size:15px}.page .msg:empty{position:absolute} /* no gap while there is nothing to say */
+.msg.bad{color:var(--accent)}.msg.good{color:var(--good)}.msg.wait{color:var(--warn)}
+.page .alert-box{background:var(--alert);border-radius:8px;padding:12px}.page .alert-box label{color:var(--accent)}
+@media(max-width:560px){.page .box{padding:16px}.page .row{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.page *{transition:none!important}}

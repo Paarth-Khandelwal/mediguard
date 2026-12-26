@@ -1,7 +1,7 @@
 // Keeps the MEDIGUARD app files on the phone so a tapped band opens at once, even with no or weak signal.
 // Only the app's own files are saved: patient profile pages always come from the network and are never stored.
-const CACHE="mediguard-v6";
-const CORE=["./","index.html","t.html","manifest.json","icon-192.png","icon-512.png"].map(p=>new URL(p,self.registration.scope).href);
+const CACHE="mediguard-v7";
+const CORE=["./","index.html","t.html","theme.css","theme.js","manifest.json","icon-192.png","icon-512.png"].map(p=>new URL(p,self.registration.scope).href);
 const CARD=new URL("t.html",self.registration.scope).href;
 
 // cache:"reload" skips the browser's own short-term cache, so we never save an old copy

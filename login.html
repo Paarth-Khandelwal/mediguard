@@ -7,77 +7,82 @@
 <meta name="robots" content="noindex, nofollow">
 <title>My MEDIGUARD</title>
 <meta name="theme-color" content="#d42b2b">
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
 <style>
 /* Patient portal: log in with Record ID + PIN, edit your own details, open the menu check */
-body{margin:0;background:#f6f7f9;color:#111418;font:17px/1.5 system-ui,sans-serif}
-main{max-width:560px;margin:0 auto;padding:14px}
-.top{background:#d42b2b;color:#fff;border-radius:16px;padding:14px 16px}
-.top h1{font-size:19px;margin:0;line-height:1.3}.top div{font-size:14px;opacity:.9}
-.box{background:#fff;border:1px solid #e3e6ea;border-radius:16px;padding:16px;margin-top:12px;display:grid;gap:12px}
-label{font-weight:700;font-size:14px;display:block;margin-bottom:4px}
-label small{font-weight:400;color:#5b6470}
-input,textarea{width:100%;box-sizing:border-box;font:16px/1.4 system-ui,sans-serif;border:1.5px solid #d5d9df;border-radius:10px;padding:10px 12px;min-height:44px}
-textarea{min-height:60px;resize:vertical}
-input:focus,textarea:focus{outline:3px solid rgba(212,43,43,.35);border-color:#d42b2b}
-.btn{display:block;width:100%;box-sizing:border-box;text-align:center;border-radius:12px;padding:14px;font:700 17px system-ui,sans-serif;border:0;cursor:pointer;text-decoration:none}
-.red{background:#d42b2b;color:#fff}.green{background:#127a4a;color:#fff}.plain{background:#fff;color:#111418;border:1.5px solid #d5d9df}
-.btn:disabled{opacity:.5}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.msg{font-weight:700;font-size:15px;min-height:1.2em}.msg.bad{color:#a11f1f}.msg.good{color:#127a4a}.msg.wait{color:#b35c00}
-.allergy{background:#fdecec;border-radius:10px;padding:10px}
-.note{font-size:13px;color:#5b6470;margin:0}
-h2{font-size:17px;margin:6px 0 0}
-[hidden]{display:none!important}
+main{max-width:720px;margin:0 auto;padding:24px 16px;display:grid;gap:16px}
+#hello{margin:0;font-size:20px;font-weight:600;line-height:1.3}
+#loginBox{width:min(400px,100%);margin:0 auto}
+main:has(#loginBox:not([hidden])) #hello{text-align:center}
+#me,#editBox{display:grid;gap:16px}
+.save{position:sticky;bottom:8px;box-shadow:0 4px 20px rgb(0 0 0/.25)}
+.save .in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.save .msg{flex:1 1 200px}
+.page .save{padding:12px 16px}
 </style>
 </head>
-<body>
+<body class="page">
+<header class="top"><img src="icon-192.png" alt=""><h1>My MEDIGUARD</h1><button class="icon" id="theme" type="button" title="Switch dark or light" aria-label="Switch dark or light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7M12 12h9M12 16h7"/></svg></button></header>
 <main>
-  <div class="top"><h1>My MEDIGUARD</h1><div id="hello">Log in to see and update your medical details</div></div>
+  <p id="hello">Log in to see and update your medical details</p>
 
   <!-- 1. Log in -->
   <form class="box" id="loginBox">
     <div><label for="lid">Record ID <small>(10 letters and numbers, from your team)</small></label><input id="lid" maxlength="10" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
     <div><label for="lpin">PIN <small>(6 digits)</small></label><input id="lpin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></div>
-    <button class="btn red" id="loginBtn" type="submit">Log in</button>
+    <button class="primary" id="loginBtn" type="submit">Log in</button>
     <div class="msg" id="loginMsg" aria-live="polite"></div>
     <p class="note">Forgot your PIN? Ask your MEDIGUARD team to set a new one.</p>
   </form>
 
   <!-- 2. Logged in -->
   <div id="me" hidden>
-    <div class="box">
-      <a class="btn red" id="menuBtn">Check a restaurant menu</a>
-      <a class="btn plain" id="cardBtn" target="_blank" rel="noopener">Open my emergency card</a>
-      <button class="btn plain" id="logout" type="button">Log out</button>
+    <div class="btns">
+      <a class="btn primary" id="menuBtn">Check a restaurant menu</a>
+      <a class="btn" id="cardBtn" target="_blank" rel="noopener">Open my emergency card</a>
+      <button id="logout" type="button">Log out</button>
     </div>
-    <form class="box" id="editBox">
-      <h2>My details</h2>
+    <form id="editBox">
+      <section class="box">
+      <h2>About me</h2>
       <div><label for="f-n">Full name</label><input id="f-n" maxlength="40"></div>
       <div class="row">
         <div><label for="f-a">Age</label><input id="f-a" inputmode="numeric" maxlength="3"></div>
         <div><label for="f-b">Blood group</label><input id="f-b" maxlength="3" placeholder="e.g. B+"></div>
       </div>
-      <div class="allergy"><label for="f-al">Allergies <small>(write "None" if you have none)</small></label><input id="f-al" maxlength="80"></div>
+      </section>
+      <section class="box">
+      <h2>Health</h2>
+      <div class="alert-box"><label for="f-al">Allergies <small>(write "None" if you have none)</small></label><input id="f-al" maxlength="80"></div>
       <div><label for="f-r">Allergy reactions</label><textarea id="f-r" maxlength="400"></textarea></div>
       <div><label for="f-c">Medical conditions</label><input id="f-c" maxlength="80"></div>
       <div><label for="f-m">Current medicines</label><textarea id="f-m" maxlength="120"></textarea></div>
       <div><label for="f-s">Full medicine schedule</label><textarea id="f-s" maxlength="600"></textarea></div>
+      <div><label for="f-h">Past surgeries and hospital stays</label><textarea id="f-h" maxlength="600"></textarea></div>
+      <div><label for="f-v">Vaccinations</label><input id="f-v" maxlength="120"></div>
+      </section>
+      <section class="box">
+      <h2>Emergency contact</h2>
       <div class="row">
         <div><label for="f-en">Emergency contact</label><input id="f-en" maxlength="40" placeholder="Father - Suresh Kumar"></div>
         <div><label for="f-ep">Emergency phone <small>(required)</small></label><input id="f-ep" inputmode="tel" maxlength="18" placeholder="+91 98450 12345"></div>
       </div>
+      </section>
+      <section class="box">
+      <h2>Doctor and hospital</h2>
       <div class="row">
         <div><label for="f-d">Family doctor</label><input id="f-d" maxlength="60" placeholder="Dr. Anita Rao"></div>
         <div><label for="f-dp">Doctor's phone</label><input id="f-dp" inputmode="tel" maxlength="18" placeholder="+91 80 2345 6789"></div>
       </div>
-      <div><label for="f-h">Past surgeries and hospital stays</label><textarea id="f-h" maxlength="600"></textarea></div>
       <div><label for="f-ho">Preferred hospital</label><input id="f-ho" maxlength="80"></div>
-      <div><label for="f-v">Vaccinations</label><input id="f-v" maxlength="120"></div>
       <div><label for="f-i">Insurance company</label><input id="f-i" maxlength="80"></div>
+      </section>
+      <section class="box">
+      <h2>Other</h2>
       <div><label for="f-no">Notes on the band</label><input id="f-no" maxlength="80"></div>
       <div><label for="f-x">Anything else a doctor should know</label><textarea id="f-x" maxlength="600"></textarea></div>
-      <button class="btn green" id="saveBtn" type="submit">Save my changes</button>
-      <div class="msg" id="saveMsg" aria-live="polite"></div>
+      </section>
+      <div class="box save"><div class="in"><button class="primary" id="saveBtn" type="submit">Save my changes</button><div class="msg" id="saveMsg" aria-live="polite"></div></div></div>
       <p class="note">Your emergency card online shows changes at once. The basics written on your band update only when your team writes it again. Test results and scans are added by your team.</p>
     </form>
   </div>

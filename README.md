@@ -145,6 +145,7 @@ This is a student project, not a certified medical device. **Please use made-up 
 | `menu.html`, `api/menu.js` | Menu check |
 | `login.html` | Patient login: edit your own details, open your card and the menu check |
 | `admin.html` | Admin portal: search, edit and add patients |
+| `theme.css`, `theme.js` | Shared look with dark and light modes (the emergency card does not use them) |
 | `api/patient.js`, `api/_db.js` | Patient records, passwords and PINs |
 | `api/upload.js` | Report upload (PDF or photo, up to 4 MB) |
 | `sw.js`, `manifest.json`, `icon-*.png` | Offline use and home-screen install |
