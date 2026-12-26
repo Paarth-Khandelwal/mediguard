@@ -1,8 +1,22 @@
+<div align="center">
+
+<img src="icon-192.png" alt="MEDIGUARD logo" width="88">
+
 # MEDIGUARD
 
-**A battery-free medical ID band. One tap with a phone shows the details that matter in an emergency.**
+**A battery-free NFC medical ID band.<br>One tap with a phone shows the details that matter in an emergency.**
 
-[**Open the live site**](https://mediguard-inky.vercel.app) · [Demo](#demo) · [How it works](#how-it-works) · [Menu check](#menu-check) · [Privacy](#privacy)
+[![Live demo](https://img.shields.io/badge/Live_demo-open-d42b2b?style=flat-square)](https://mediguard-inky.vercel.app)
+![NFC tag: NTAG216](https://img.shields.io/badge/NFC-NTAG216-0b5cad?style=flat-square)
+![JavaScript](https://img.shields.io/badge/JavaScript-no_framework-f7df1e?style=flat-square&logo=javascript&logoColor=black)
+![Hosted on Vercel](https://img.shields.io/badge/Hosted_on-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+![AI: Google Gemini](https://img.shields.io/badge/AI-Google_Gemini-4a4fb5?style=flat-square&logo=googlegemini&logoColor=white)
+
+[Demo](#demo) · [Features](#features) · [Architecture](#architecture) · [Menu check](#menu-check) · [Getting started](#getting-started) · [Privacy](#privacy-and-security)
+
+</div>
+
+## Overview
 
 When someone collapses and can't speak, the people helping need answers fast. Is there an allergy? A condition like asthma or diabetes? Who should be called?
 
@@ -34,7 +48,7 @@ The admin portal, patient login and menu check work with patients saved by the t
 - **AI menu check:** photograph a restaurant menu and see which dishes to avoid.
 - **Two portals:** the team manages all patients and reports. Patients log in with an ID and PIN to update their own details.
 
-## How it works
+## Architecture
 
 ```mermaid
 flowchart TB
@@ -58,15 +72,15 @@ Eating out is hard with an allergy or a medical condition. A saved patient opens
 
 | Colour | Meaning |
 |---|---|
-| 🔴 **Red** | Avoid |
-| 🟡 **Yellow** | Check with staff |
-| 🟢 **Green** | No known risk |
+| **Red** | Avoid |
+| **Yellow** | Check with staff |
+| **Green** | No known risk |
 
 Buttons above the results show every dish or just one colour. The AI is told to look for hidden triggers too, such as sulphites in wine or dried fruit for someone with asthma.
 
 > **This is a guide, not a guarantee.** The AI guesses ingredients from dish names. It can miss things and may answer differently for the same menu. Always ask the restaurant staff.
 
-## Built with
+## Tech stack
 
 | Part | Technology |
 |---|---|
@@ -78,7 +92,26 @@ Buttons above the results show every dish or just one colour. The AI is told to 
 | Storage | Upstash Redis for records, Vercel Blob for reports |
 | AI | Google Gemini |
 
-## Write a band
+## Getting started
+
+### Run the tests
+
+```bash
+git clone https://github.com/Paarth-Khandelwal/mediguard.git
+cd mediguard
+npm test
+```
+
+The server tests use a stand-in database and AI, so they need no keys. For the browser tests, open [`test.html`](https://mediguard-inky.vercel.app/test.html) and wait for "All tests passed".
+
+### Deploy your own
+
+1. Import the repository into Vercel.
+2. Connect an Upstash Redis database and a Vercel Blob store.
+3. Add the settings listed in `.env.example` under **Settings > Environment Variables**. Never commit real keys.
+4. Change the site addresses to your own: `SITE` in `api/_db.js` and `index.html`, and `API` in each HTML page that uses it.
+
+### Write a band
 
 1. On an Android phone, turn on NFC and open the live site in **Chrome**.
 2. Fill in the patient (or tap **Sample: Ravi**), then tap **Write to tag** and hold the sticker to the back of the phone.
@@ -86,7 +119,7 @@ Buttons above the results show every dish or just one colour. The AI is told to 
 
 If there is room, the sticker also holds the basics as plain text, a backup for NFC reader apps.
 
-## Privacy
+## Privacy and security
 
 This is a student project, not a certified medical device. **Please use made-up patients only.**
 
@@ -97,13 +130,13 @@ This is a student project, not a certified medical device. **Please use made-up 
 - **Menu check** sends Google the menu photo and the patient's allergies, allergy reactions, conditions and medicines. It does not send the name, phone number or ID.
 - **Wrong guesses are limited.** Five wrong PINs lock that ID for 15 minutes. Ten wrong team passwords lock that internet address for 15 minutes.
 
-## Limits
+## Known limits
 
 - A phone that has never opened MEDIGUARD needs internet for the first tap. Without it, only an NFC reader app can show what is on the band.
 - An unsaved patient has about 500 to 600 letters for extra details. The builder shows the space left and blocks writing when it is too long.
 - The menu check allows 20 photos per patient per day.
 
-## Files
+## Project structure
 
 | File | What it is |
 |---|---|
@@ -119,7 +152,7 @@ This is a student project, not a certified medical device. **Please use made-up 
 | `tests/api.test.mjs` | Server tests: run `npm test` |
 | `docs/` | Screenshots used on this page |
 
-## What's next
+## Roadmap
 
 - Health sensors, such as heart rate and blood oxygen
 - Automatic alerts to the emergency contact
