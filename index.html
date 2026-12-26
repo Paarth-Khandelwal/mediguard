@@ -43,6 +43,8 @@ pre{background:var(--raised);border:1px solid var(--line);border-radius:8px;padd
 .steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--alert);color:var(--accent);font-weight:600;font-size:14px;display:grid;place-items:center}
 .copied{color:var(--ok);font-weight:600;font-size:14px}.copied:empty,.nfcmsg:empty{position:absolute}
 .phone-in{display:grid;grid-template-columns:minmax(0,7.2em) minmax(0,1fr);gap:6px}.page .phone-in select{padding:10px 4px}
+/* contact and phone go one above the other when side by side would cut off the number */
+.row:has(.phone-in){grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}
 .prefix-in{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}.prefix-in span{font-weight:600}
 .plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}.plist:empty{display:none}
 .plist li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
