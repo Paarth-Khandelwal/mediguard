@@ -150,13 +150,13 @@ aside h2{font-size:20px;font-weight:600;line-height:1.25;margin:0;overflow-wrap:
     <button class="btn" data-group="all" type="button" aria-pressed="true" title="All patients"><svg aria-hidden="true"><use href="#i-users"/></svg><span>All patients</span><b></b></button>
     <button class="btn" data-group="patient" type="button" aria-pressed="false" title="Edited by patient: they changed their own details, so check them"><svg aria-hidden="true"><use href="#i-flag"/></svg><span>Edited by patient</span><b></b></button>
     <hr>
-    <a class="btn" href="index.html" title="Tag Builder"><svg aria-hidden="true"><use href="#i-tag"/></svg><span>Tag Builder</span></a>
+    <a class="btn" href="builder.html" title="Tag Builder"><svg aria-hidden="true"><use href="#i-tag"/></svg><span>Tag Builder</span></a>
     <a class="btn" href="login.html" target="_blank" rel="noopener" title="Patient login page"><svg aria-hidden="true"><use href="#i-login"/></svg><span>Patient login page</span></a>
   </nav>
   <div class="shade" id="shade"></div>
   <main class="card">
     <div class="cmd" role="toolbar" aria-label="Patient actions">
-      <a class="btn main" id="newBtn" href="index.html#new" title="New patient"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>New patient</span></a>
+      <a class="btn main" id="newBtn" href="builder.html#new" title="New patient"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>New patient</span></a>
       <i class="sep"></i>
       <button class="btn need" id="edit" type="button" data-tip="Edit (Enter)"><svg aria-hidden="true"><use href="#i-edit"/></svg><span>Edit</span></button>
       <button class="btn need" id="openCard" type="button" data-tip="Open emergency card"><svg aria-hidden="true"><use href="#i-card"/></svg><span>Card</span></button>
@@ -186,7 +186,7 @@ aside h2{font-size:20px;font-weight:600;line-height:1.25;margin:0;overflow-wrap:
 <script>
 {
 const el=id=>document.getElementById(id);
-const API="https://mediguard-inky.vercel.app/api/"; // same as in index.html
+const API="https://mediguard-inky.vercel.app/api/"; // same as in builder.html
 const offline=()=>{throw new Error("No connection. Check your internet and try again.")}; // instead of the browser's "Failed to fetch"
 const say=(id,t,kind)=>{el(id).textContent=t;el(id).className="msg "+(kind||"")};
 const app=el("dash");
@@ -271,7 +271,7 @@ narrow.addEventListener("change",()=>details(!narrow.matches));
 
 // ---- Actions ----
 const act={
-  edit:()=>{location.href="index.html#edit="+selected},
+  edit:()=>{location.href="builder.html#edit="+selected},
   openCard:()=>window.open("t.html#id="+selected,"_blank","noopener"),
   openMenu:()=>window.open("menu.html#id="+selected,"_blank","noopener"),
   copyId:()=>navigator.clipboard.writeText(selected).then(()=>say("listMsg","Record ID copied","good"),()=>say("listMsg","Couldn't copy. The ID is "+selected,"bad")),

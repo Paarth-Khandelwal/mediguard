@@ -23,7 +23,7 @@ main:has(#loginBox:not([hidden])) #hello{text-align:center}
 </style>
 </head>
 <body class="page">
-<header class="top"><img src="icon-192.png" alt=""><h1>My MEDIGUARD</h1><button class="icon" id="theme" type="button" title="Switch dark or light" aria-label="Switch dark or light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7M12 12h9M12 16h7"/></svg></button></header>
+<header class="top"><a class="home" href="./" aria-label="MEDIGUARD home"><img src="icon-192.png" alt=""></a><h1>My MEDIGUARD</h1><button class="icon" id="theme" type="button" title="Switch dark or light" aria-label="Switch dark or light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7M12 12h9M12 16h7"/></svg></button></header>
 <main>
   <p id="hello" tabindex="-1">Log in to see and update your medical details</p>
 
@@ -91,7 +91,7 @@ main:has(#loginBox:not([hidden])) #hello{text-align:center}
 <script>
 {
 const el=id=>document.getElementById(id);
-const API="https://mediguard-inky.vercel.app/api/"; // same as in index.html
+const API="https://mediguard-inky.vercel.app/api/"; // same as in builder.html
 const offline=()=>{throw new Error("No connection. Check your internet and try again.")}; // instead of the browser's "Failed to fetch"
 // The record's short field names (same as the band link and the database); "rp" (reports) is admin-only
 const KEYS=["n","a","b","al","r","c","m","s","en","ep","d","dp","h","ho","v","i","no","x"];

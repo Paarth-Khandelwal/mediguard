@@ -33,7 +33,7 @@ MEDIGUARD puts those answers on a band with a small NFC sticker. Anyone can tap 
 
 **Try it in a minute, no login needed:**
 
-1. Open the [Tag Builder](https://mediguard-inky.vercel.app) and tap **Sample: Ravi** or **Sample: Meera**.
+1. Open the [Tag Builder](https://mediguard-inky.vercel.app/builder.html) and tap **Sample: Ravi** or **Sample: Meera**.
 2. Change any detail and watch the phone preview update.
 3. Tap **Copy link** and open the link on a phone. That is the card a tapped band shows.
 
@@ -109,7 +109,7 @@ The server tests use a stand-in database and AI, so they need no keys. For the b
 1. Import the repository into Vercel.
 2. Connect an Upstash Redis database and a Vercel Blob store.
 3. Add the settings listed in `.env.example` under **Settings > Environment Variables**. Never commit real keys.
-4. Change the site addresses to your own: `SITE` in `api/_db.js` and `index.html`, and `API` in each HTML page that uses it.
+4. Change the site addresses to your own: `SITE` in `api/_db.js` and `builder.html`, and `API` in each HTML page that uses it.
 
 ### Write a band
 
@@ -140,7 +140,8 @@ This is a student project, not a certified medical device. **Please use made-up 
 
 | File | What it is |
 |---|---|
-| `index.html` | Tag Builder: enter details, copy the link, write or read a sticker |
+| `index.html` | Home page: what MEDIGUARD is, with a sample card |
+| `builder.html` | Tag Builder: enter details, copy the link, write or read a sticker |
 | `t.html` | The emergency card a tapped band opens |
 | `menu.html`, `api/menu.js` | Menu check |
 | `login.html` | Patient login: edit your own details, open your card and the menu check |

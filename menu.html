@@ -36,7 +36,7 @@ main{max-width:640px;margin:0 auto;padding:24px 16px;display:grid;gap:16px}
 </style>
 </head>
 <body class="page">
-<header class="top"><img src="icon-192.png" alt=""><h1>MEDIGUARD Menu check</h1><button class="icon" id="theme" type="button" title="Switch dark or light" aria-label="Switch dark or light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7M12 12h9M12 16h7"/></svg></button></header>
+<header class="top"><a class="home" href="./" aria-label="MEDIGUARD home"><img src="icon-192.png" alt=""></a><h1>MEDIGUARD Menu check</h1><button class="icon" id="theme" type="button" title="Switch dark or light" aria-label="Switch dark or light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7M12 12h9M12 16h7"/></svg></button></header>
 <main>
   <p id="who">Loading patient…</p>
   <div class="btns"><a class="btn" id="back" href="login.html">Patient login</a></div>
@@ -64,7 +64,7 @@ main{max-width:640px;margin:0 auto;padding:24px 16px;display:grid;gap:16px}
 <script>
 {
 const el=id=>document.getElementById(id);
-const API="https://mediguard-inky.vercel.app/api/"; // same as in index.html
+const API="https://mediguard-inky.vercel.app/api/"; // same as in builder.html
 const offline=()=>{throw new Error("No connection. Check your internet and try again.")}; // instead of the browser's "Failed to fetch"
 const id=new URLSearchParams(location.hash.slice(1)).get("id")||"";
 const say=(t,kind)=>{el("status").textContent=t;el("status").className="status "+(kind||"")};

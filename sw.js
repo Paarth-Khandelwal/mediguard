@@ -1,7 +1,7 @@
 // Keeps the MEDIGUARD app files on the phone so a tapped band opens at once, even with no or weak signal.
 // Only the app's own files are saved: patient profile pages always come from the network and are never stored.
-const CACHE="mediguard-v8";
-const CORE=["./","index.html","t.html","theme.css","theme.js","manifest.json","icon-192.png","icon-512.png"].map(p=>new URL(p,self.registration.scope).href);
+const CACHE="mediguard-v9";
+const CORE=["./","index.html","builder.html","t.html","theme.css","theme.js","manifest.json","icon-192.png","icon-512.png"].map(p=>new URL(p,self.registration.scope).href);
 const CARD=new URL("t.html",self.registration.scope).href;
 
 // cache:"reload" skips the browser's own short-term cache, so we never save an old copy
@@ -18,7 +18,7 @@ self.addEventListener("fetch",e=>{
     // The tap card: saved copy first, so a weak signal can't leave a blank screen in an emergency; refresh behind it.
     e.respondWith(caches.match(url.href).then(hit=>{if(hit){e.waitUntil(fresh.catch(()=>{}));return hit}return fresh}));
   }else{
-    // The builder and the rest: newest version when online, saved copy when offline.
+    // The home page, the builder and the rest: newest version when online, saved copy when offline.
     e.respondWith(fresh.catch(()=>caches.match(url.href)));
   }
 });
