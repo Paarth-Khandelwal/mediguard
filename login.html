@@ -12,6 +12,7 @@
 <style>
 /* Patient portal: log in with Record ID + PIN, edit your own details, open the menu check */
 main{max-width:720px;margin:0 auto;padding:24px 16px;display:grid;gap:16px}
+#hello:focus{outline:none} /* only focused by the script, so screen readers read the greeting */
 #hello{margin:0;font-size:20px;font-weight:600;line-height:1.3}
 #loginBox{width:min(400px,100%);margin:0 auto}
 main:has(#loginBox:not([hidden])) #hello{text-align:center}
@@ -24,7 +25,7 @@ main:has(#loginBox:not([hidden])) #hello{text-align:center}
 <body class="page">
 <header class="top"><img src="icon-192.png" alt=""><h1>My MEDIGUARD</h1><button class="icon" id="theme" type="button" title="Switch dark or light" aria-label="Switch dark or light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7M12 12h9M12 16h7"/></svg></button></header>
 <main>
-  <p id="hello">Log in to see and update your medical details</p>
+  <p id="hello" tabindex="-1">Log in to see and update your medical details</p>
 
   <!-- 1. Log in -->
   <form class="box" id="loginBox">
@@ -91,20 +92,28 @@ main:has(#loginBox:not([hidden])) #hello{text-align:center}
 {
 const el=id=>document.getElementById(id);
 const API="https://mediguard-inky.vercel.app/api/"; // same as in index.html
+const offline=()=>{throw new Error("No connection. Check your internet and try again.")}; // instead of the browser's "Failed to fetch"
 // The record's short field names (same as the band link and the database); "rp" (reports) is team-only
 const KEYS=["n","a","b","al","r","c","m","s","en","ep","d","dp","h","ho","v","i","no","x"];
 const say=(id,t,kind)=>{el(id).textContent=t;el(id).className="msg "+(kind||"")};
+const typed=()=>JSON.stringify(KEYS.map(k=>el("f-"+k).value.trim()));
+let saved=""; // the details as last loaded or saved
+const unsaved=()=>who&&typed()!==saved;
+addEventListener("beforeunload",e=>{if(unsaved())e.preventDefault()}); // the browser asks before leaving
+// The browser's own message bubble on the field itself: it scrolls there, focuses it and tells screen readers
+function invalid(id,msg){const f=el(id);f.setCustomValidity(msg);f.reportValidity();f.addEventListener("input",()=>f.setCustomValidity(""),{once:true})}
 let who=null; // {id, pin} while logged in; the PIN stays only in this tab (sessionStorage)
 
 async function post(body){
   // text/plain keeps it one simple request (no preflight); the server reads the JSON inside
-  const res=await fetch(API+"patient",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)});
+  const res=await fetch(API+"patient",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)}).catch(offline);
   const j=await res.json().catch(()=>({}));
   if(!res.ok)throw new Error(j.error||("server said "+res.status));
   return j;
 }
 function show(rec){
-  for(const k of KEYS)el("f-"+k).value=rec[k]||"";
+  for(const k of KEYS){el("f-"+k).value=rec[k]||"";el("f-"+k).setCustomValidity("")}
+  saved=typed();
   el("hello").textContent="Hello, "+(rec.n||"there")+(rec.updated?" · last updated "+rec.updated.slice(0,10):"");
   el("menuBtn").href="menu.html#id="+who.id;el("cardBtn").href="t.html#id="+who.id;
   el("loginBox").hidden=true;el("me").hidden=false;
@@ -121,7 +130,7 @@ el("loginBox").addEventListener("submit",async e=>{
   const id=el("lid").value.trim(), pin=el("lpin").value.replace(/\D/g,"");
   if(!/^[A-Za-z0-9]{10}$/.test(id)||pin.length!==6){say("loginMsg","Enter your 10-character Record ID and 6-digit PIN.","bad");return}
   say("loginMsg","Logging in…","wait");el("loginBtn").disabled=true;
-  try{await login(id,pin);say("loginMsg","")}
+  try{await login(id,pin);say("loginMsg","");el("hello").focus()}
   catch(err){say("loginMsg",err.message,"bad")}
   el("loginBtn").disabled=false;
 });
@@ -133,23 +142,24 @@ el("f-a").addEventListener("input",e=>{if(/\D/.test(e.target.value))e.target.val
 el("editBox").addEventListener("submit",async e=>{
   e.preventDefault();
   const rec={};for(const k of KEYS)rec[k]=el("f-"+k).value.trim();
-  if(!rec.n){say("saveMsg","Your name can't be empty.","bad");return}
-  if(!rec.al){say("saveMsg",'Allergies can\'t be empty: write "None" if you have none.',"bad");el("f-al").focus();return}
-  if(rec.ep.replace(/\D/g,"").length<7){say("saveMsg","Add an emergency phone number: the card's Call button needs it.","bad");el("f-ep").focus();return}
+  if(!rec.n){say("saveMsg","Your name can't be empty.","bad");invalid("f-n","Type your name.");return}
+  if(!rec.al){say("saveMsg",'Allergies can\'t be empty: write "None" if you have none.',"bad");invalid("f-al",'Write your allergies, or "None".');return}
+  if(rec.ep.replace(/\D/g,"").length<7){say("saveMsg","Add an emergency phone number: the card's Call button needs it.","bad");invalid("f-ep","Type the full phone number.");return}
   if(rec.d&&!/^dr\.?\s/i.test(rec.d))rec.d="Dr. "+rec.d; // same automatic "Dr." as the team's builder
   say("saveMsg","Saving…","wait");el("saveBtn").disabled=true;
   try{
     const j=await post({action:"update",id:who.id,pin:who.pin,record:rec});
-    el("f-d").value=rec.d;
+    el("f-d").value=rec.d;saved=JSON.stringify(KEYS.map(k=>rec[k]));
     say("saveMsg","Saved ("+j.updated.slice(0,16).replace("T"," ")+"). Your card and menu check now use these details.","good");
   }catch(err){say("saveMsg","Couldn't save: "+err.message,"bad")}
   el("saveBtn").disabled=false;
 });
 
 el("logout").addEventListener("click",()=>{
+  if(unsaved()&&!confirm("Your changes aren't saved. Log out and lose them?"))return;
   try{sessionStorage.removeItem("mg-login")}catch(e){}
   who=null;for(const k of KEYS)el("f-"+k).value="";el("lpin").value="";
-  el("me").hidden=true;el("loginBox").hidden=false;el("hello").textContent="Logged out.";
+  el("me").hidden=true;el("loginBox").hidden=false;el("hello").textContent="Logged out.";say("saveMsg","");el("lid").focus();
 });
 
 // Coming back in the same tab: stay logged in. On this phone: remember the Record ID (never the PIN).

@@ -187,13 +187,14 @@ aside h2{font-size:20px;font-weight:600;line-height:1.25;margin:0;overflow-wrap:
 {
 const el=id=>document.getElementById(id);
 const API="https://mediguard-inky.vercel.app/api/"; // same as in index.html
+const offline=()=>{throw new Error("No connection. Check your internet and try again.")}; // instead of the browser's "Failed to fetch"
 const say=(id,t,kind)=>{el(id).textContent=t;el(id).className="msg "+(kind||"")};
 const app=el("dash");
 let patients=[], shown=[], selected=null, group="all", sort={key:"updated",dir:-1};
 
 // The team password stays only in this browser tab (sessionStorage): the builder reads it from there, and closing the tab forgets it
 async function list(pw){
-  const res=await fetch(API+"patient",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:"list",password:pw})});
+  const res=await fetch(API+"patient",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:"list",password:pw})}).catch(offline);
   const j=await res.json().catch(()=>({}));
   if(!res.ok)throw new Error(j.error||("server said "+res.status));
   return j.patients;

@@ -63,10 +63,11 @@ pre{background:var(--raised);border:1px solid var(--line);border-radius:8px;padd
   <div class="grid">
     <section class="box">
       <form id="f" autocomplete="off">
-        <div class="btns" aria-label="Sample patients">
+        <div class="btns" role="group" aria-label="Sample patients">
           <button type="button" data-p="0">Sample: Ravi (asthma)</button>
           <button type="button" data-p="1">Sample: Meera (diabetes)</button>
           <button type="button" id="clear">Clear form</button>
+          <button type="button" id="undo" hidden>Undo</button>
         </div>
         <div class="row">
           <div><label for="name">Full name</label><input id="name" maxlength="40"></div>
@@ -86,7 +87,7 @@ pre{background:var(--raised);border:1px solid var(--line);border-radius:8px;padd
         <div><label for="notes">Extra notes <small>(optional)</small></label><input id="notes" maxlength="80" placeholder="e.g. Organ donor, uses insulin pump"></div>
       </form>
 
-      <div class="meter" aria-live="polite">
+      <div class="meter">
         <div class="bar"><i id="barfill" style="width:0%"></i></div>
         <p id="metertext"></p>
       </div>
@@ -315,7 +316,7 @@ function render(){
   const n=r.bytes, over=n>TAG216;
   el("barfill").style.width=Math.min(100,n/TAG216*100)+"%";
   el("barfill").style.background=over?"var(--red)":"var(--ok)";
-  el("metertext").innerHTML="";
+  el("metertext").innerHTML="";el("metertext").ariaLive=over?"polite":"off"; // screen readers: speak only when it no longer fits, not on every key
   const b=document.createElement("b");b.textContent=n+" / "+TAG216+" bytes"+(r.withText?" (link + text backup)":" (link only)");if(over)b.className="over";
   el("metertext").append(b,document.createTextNode(over?" · too long for the tag: shorten the details, or Save to database first"
     :r.detailsOnline?" · short link: basics on the band, details load from the online record":" · fits NTAG216 · Save to database for a shorter link"));
@@ -340,13 +341,20 @@ function splitContact(){
   if(RELATIONS.includes(rel)){el("ecrel").value=rel;el("ecwho").value=v.slice(i+3)}
   else{el("ecrel").value="";el("ecwho").value=v}
 }
-function fill(d){ids.forEach(i=>el(i).value=d[i]||"");Object.keys(PHONES).forEach(splitPhone);splitContact();
+function fill(d){ids.forEach(i=>el(i).value=d[i]||"");for(const i of ["name","ecnum","ppin"])el(i).setCustomValidity("");Object.keys(PHONES).forEach(splitPhone);splitContact();
   el("docwho").value=el("doctor").value.replace(/^dr\.?\s*/i,"");render()} // the box shows the name without "Dr."
+// Replacing the whole form can be undone until the next edit
+let before=null;
+function swap(d){before=data();fill(d);el("undo").hidden=!ids.some(i=>before[i])}
+el("undo").addEventListener("click",()=>{fill(before);el("undo").hidden=true;el("clear").focus()});
+for(const t of ["input","change"])document.addEventListener(t,()=>{el("undo").hidden=true});
+// The browser's own message bubble on the field itself: it scrolls there, focuses it and tells screen readers
+function invalid(id,msg){const f=el(id);f.setCustomValidity(msg);f.reportValidity();f.addEventListener("input",()=>f.setCustomValidity(""),{once:true})}
 el("ecrel").addEventListener("change",render);el("ecwho").addEventListener("input",render);el("docwho").addEventListener("input",render);
 ids.forEach(i=>el(i).addEventListener("input",render));
 for(const [cc,num] of Object.values(PHONES)){el(cc).addEventListener("change",render);el(num).addEventListener("input",render)}
-document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>fill(samples[+b.dataset.p])));
-el("clear").addEventListener("click",()=>fill({}));
+document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>swap(samples[+b.dataset.p])));
+el("clear").addEventListener("click",()=>swap({}));
 el("f").addEventListener("submit",e=>e.preventDefault());
 el("pCall").addEventListener("click",e=>{if(el("pCall").getAttribute("href")==="#")e.preventDefault()});
 async function copy(text,msgId,okMsg){
@@ -361,6 +369,7 @@ el("openlink").addEventListener("click",()=>window.open(shareLink(data()),"_blan
 /* ---------- Medical report: upload to Vercel Blob (api/upload.js), then its link goes inside the detailed link ---------- */
 const API="https://mediguard-inky.vercel.app/api/"; // our Vercel functions (report upload + patient records)
 const UPLOAD_API=API+"upload";
+const offline=()=>{throw new Error("No connection. Check your internet and try again.")}; // instead of the browser's "Failed to fetch"
 function uploadSay(msg,kind){el("uploadmsg").textContent=msg;el("uploadmsg").className="nfcmsg "+(kind||"")}
 el("upload").addEventListener("click",async()=>{
   const f=el("reportfile").files[0];
@@ -370,7 +379,7 @@ el("upload").addEventListener("click",async()=>{
   const form=new FormData();form.append("file",f);form.append("password",el("teampw").value);
   uploadSay("Uploading…","wait");el("upload").disabled=true;
   try{
-    const res=await fetch(UPLOAD_API,{method:"POST",body:form});
+    const res=await fetch(UPLOAD_API,{method:"POST",body:form}).catch(offline);
     const j=await res.json().catch(()=>({}));
     if(!res.ok||!j.url)throw new Error(j.error||("server said "+res.status));
     // Add a line "name | link" to the list of reports
@@ -390,7 +399,7 @@ function fromRecord(rec,pid){const d={pid};for(const [k,id] of Object.entries(LI
 async function dbPost(body){
   if(!el("teampw").value)throw new Error("type the team password first");
   // text/plain keeps it a "simple" request (no extra preflight); the server reads the JSON inside
-  const res=await fetch(API+"patient",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({...body,password:el("teampw").value})});
+  const res=await fetch(API+"patient",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({...body,password:el("teampw").value})}).catch(offline);
   const j=await res.json().catch(()=>({}));
   if(!res.ok)throw new Error(j.error||("server said "+res.status));
   return j;
@@ -398,19 +407,19 @@ async function dbPost(body){
 async function dbLoad(pid){
   dbSay("Loading the newest online record…","wait");
   try{
-    const res=await fetch(API+"patient?id="+encodeURIComponent(pid));
+    const res=await fetch(API+"patient?id="+encodeURIComponent(pid)).catch(offline);
     const j=await res.json().catch(()=>({}));
     if(!res.ok)throw new Error(j.error||("server said "+res.status));
-    fill(fromRecord(j,pid));
+    swap(fromRecord(j,pid));
     dbSay("Loaded "+(j.n||"the record")+" (last saved "+(j.updated||"").slice(0,16).replace("T"," ")+").","good");
   }catch(e){dbSay("Couldn't load the online record: "+e.message,"bad")}
 }
 el("dbsave").addEventListener("click",async()=>{
   const d=data(), isNew=!d.pid, pin=el("ppin").value.replace(/\D/g,"");
-  if(!d.name){dbSay("Type the patient's name first.","bad");return}
+  if(!d.name){dbSay("Type the patient's name first.","bad");invalid("name","Type the patient's name.");return}
   // same rule as api/patient.js: the card's Call button needs a real number, not just "+91"
-  if((d.ecphone||"").replace(/\D/g,"").length<7){dbSay("Add an emergency phone number: the card's Call button needs it.","bad");el("ecnum").focus();return}
-  if(pin&&pin.length!==6){dbSay("The patient PIN must be exactly 6 digits.","bad");return}
+  if((d.ecphone||"").replace(/\D/g,"").length<7){dbSay("Add an emergency phone number: the card's Call button needs it.","bad");invalid("ecnum","Type the full phone number.");return}
+  if(pin&&pin.length!==6){dbSay("The patient PIN must be exactly 6 digits.","bad");invalid("ppin","Type exactly 6 digits, or leave it empty.");return}
   dbSay("Saving…","wait");el("dbsave").disabled=true;
   try{
     const j=await dbPost({action:"save",id:d.pid,record:toRecord(d),pin:pin||undefined});

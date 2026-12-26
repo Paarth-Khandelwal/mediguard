@@ -14,7 +14,8 @@
 main{max-width:640px;margin:0 auto;padding:24px 16px;display:grid;gap:16px}
 #who{margin:0;font-size:18px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .warn{background:var(--warn-soft);border-radius:8px;padding:12px;font-size:14px}.warn b{color:var(--warn)}
-.page .pick{position:relative;margin:0;text-align:center;border:2px dashed var(--field);border-radius:12px;padding:28px 16px;cursor:pointer;font-size:18px}
+.page .pick{position:relative;margin:0;text-align:center;border:2px dashed var(--field);border-radius:12px;padding:20px 8px;cursor:pointer;font-size:16px}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pick:hover{background:var(--hover)}
 .pick small{display:block;font-size:14px}
 .pick:focus-within{outline:2px solid var(--accent);outline-offset:2px}
@@ -38,9 +39,13 @@ main{max-width:640px;margin:0 auto;padding:24px 16px;display:grid;gap:16px}
 <header class="top"><img src="icon-192.png" alt=""><h1>MEDIGUARD Menu check</h1><button class="icon" id="theme" type="button" title="Switch dark or light" aria-label="Switch dark or light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7M12 12h9M12 16h7"/></svg></button></header>
 <main>
   <p id="who">Loading patient…</p>
+  <div class="btns"><a class="btn" id="back" href="login.html">Patient login</a></div>
   <div class="box">
     <div class="warn"><b>This is a guide, not a guarantee.</b> The AI reads dish names and guesses the ingredients. For any allergy, always ask the restaurant staff before eating.</div>
-    <label class="pick">Take a photo of the menu<small>Tap here to open the camera</small><input id="photo" type="file" accept="image/*" capture="environment"></label>
+    <div class="picks">
+      <label class="pick">Take a photo<small>of the menu</small><input id="photo" type="file" accept="image/*" capture="environment"></label>
+      <label class="pick">Choose a photo<small>already saved</small><input id="gallery" type="file" accept="image/*"></label>
+    </div>
     <img id="preview" alt="Menu photo" hidden>
     <button class="primary" id="check" type="button" disabled>Check this menu</button>
     <div class="status" id="status" aria-live="polite"></div>
@@ -60,18 +65,20 @@ main{max-width:640px;margin:0 auto;padding:24px 16px;display:grid;gap:16px}
 {
 const el=id=>document.getElementById(id);
 const API="https://mediguard-inky.vercel.app/api/"; // same as in index.html
+const offline=()=>{throw new Error("No connection. Check your internet and try again.")}; // instead of the browser's "Failed to fetch"
 const id=new URLSearchParams(location.hash.slice(1)).get("id")||"";
 const say=(t,kind)=>{el("status").textContent=t;el("status").className="status "+(kind||"")};
 let photo=null; // {data, mime} after shrinking
 
-if(!/^[A-Za-z0-9]{10}$/.test(id)){el("who").textContent="No patient selected";say("Open this page from a saved patient's MEDIGUARD card.","bad");el("photo").disabled=true}
-else fetch(API+"patient?id="+id).then(r=>r.ok?r.json():Promise.reject()).then(p=>{
+if(!/^[A-Za-z0-9]{10}$/.test(id)){el("who").textContent="No patient selected";say("Log in as a patient, or open this page from a saved patient's MEDIGUARD card.","bad");el("photo").disabled=el("gallery").disabled=true}
+else{el("back").href="t.html#id="+id;el("back").textContent="Open emergency card";fetch(API+"patient?id="+id).then(r=>r.ok?r.json():Promise.reject()).then(p=>{
   el("who").textContent=(p.n||"Patient")+" · Allergies: "+(p.al||"none recorded")+(p.c?" · "+p.c:"");
-}).catch(()=>{el("who").textContent="Couldn't load the patient (needs internet)"});
+}).catch(()=>{el("who").textContent="Couldn't load the patient (needs internet)"})}
 
 // Shrink the photo to at most 1600 px wide as JPEG: phone photos are 3–10 MB, this makes them about 0.3 MB
-el("photo").addEventListener("change",()=>{
-  const f=el("photo").files[0];if(!f)return;
+for(const pick of ["photo","gallery"])el(pick).addEventListener("change",e=>{
+  const f=e.target.files[0];if(!f)return;
+  e.target.value=""; // so picking the same photo again still counts
   // Forget the old photo and its results first, so a quick tap on Check can never send the previous menu
   photo=null;el("check").disabled=true;el("resultsBox").hidden=true;el("preview").hidden=true;say("Preparing the photo…","wait");
   const img=new Image();img.onload=()=>{
@@ -96,7 +103,7 @@ el("check").addEventListener("click",async()=>{
   el("check").disabled=true;el("resultsBox").hidden=true;say("Reading the menu… this takes a few seconds.","wait");
   try{
     // text/plain keeps it one simple request (no preflight); the server reads the JSON inside
-    const res=await fetch(API+"menu",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({id,image:photo.data,mime:photo.mime})});
+    const res=await fetch(API+"menu",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({id,image:photo.data,mime:photo.mime})}).catch(offline);
     const j=await res.json().catch(()=>({}));
     if(!res.ok)throw new Error(j.error||("server said "+res.status));
     if(!j.readable){say("Couldn't read a menu in that photo. Try again closer, flat, with good light.","bad");return}
@@ -114,7 +121,7 @@ el("check").addEventListener("click",async()=>{
       b.textContent=b.textContent.replace(/ \(\d+\)$/,"")+" ("+c+")";b.disabled=!c;b.setAttribute("aria-pressed",v==="all")}
     el("results").dataset.show="all";
     say(`${dishes.length} dishes: ${n("avoid")} avoid, ${n("check")} check with staff, ${n("ok")} no known risk.`);
-    el("resultsBox").hidden=false;
+    el("resultsBox").hidden=false;el("status").scrollIntoView({block:"start"}); // the results are below the photo, off a phone's screen
   }catch(e){say("Menu check failed: "+e.message,"bad")}
   finally{el("check").disabled=false}
 });

@@ -68,7 +68,7 @@ A patient can also be used **without saving**. Every detail is then packed into 
 
 ## Menu check
 
-Eating out is hard with an allergy or a medical condition. A saved patient opens **Check a restaurant menu** from their card and takes a photo. Google Gemini reads the dishes and marks each one, with a short reason:
+Eating out is hard with an allergy or a medical condition. A saved patient opens **Check a restaurant menu** from their card and takes or chooses a photo. Google Gemini reads the dishes and marks each one, with a short reason:
 
 | Colour | Meaning |
 |---|---|
