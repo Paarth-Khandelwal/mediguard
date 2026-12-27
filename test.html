@@ -50,9 +50,9 @@ function setField(b,f,id,v){f(id).value=v;f(id).dispatchEvent(new Event("input")
     check(who+": emergency contact",c("ec").textContent,[b("ecname").value,b("ecphone").value].filter(Boolean).join(" · "));
     for(const k in DETAIL_ROWS)check(who+": "+k,row(k),b(k).value);
   }
-  // 2. No allergies typed: the card must say "None known", never stay blank
+  // 2. No allergies typed: the card must say "Not recorded", never "None known"
   {const {c}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();setField(d,f,"allergies","")});
-   check("empty allergies show None known",c("al").textContent,"None known");}
+   check("empty allergies show Not recorded",c("al").textContent,"Not recorded");}
   // 2b. A link with no patient at all must not claim "None known"
   {C.src="t.html?r="+Math.random();await loaded(C);
    check("empty link shows allergies Unknown",C.contentDocument.getElementById("al").textContent,"Unknown");}
@@ -72,6 +72,11 @@ function setField(b,f,id,v){f(id).value=v;f(id).dispatchEvent(new Event("input")
   {const {b,c}=await cardFor((d,f)=>{d.querySelector('[data-p="0"]').click();setField(d,f,"age","2a5 yrs")});
    check("age keeps digits only",b("age").value,"25");
    check("card shows the clean age",c("a").textContent,"Age 25");}
+  // 4b. Phone numbers must dial right however they are typed or pasted, and "Dr." must not eat a name
+  {const f=B.contentDocument.getElementById.bind(B.contentDocument);
+   for(const [typed,want] of [["98450 12345","+91 98450 12345"],["098450 12345","+91 98450 12345"],["+91 98450 12345","+91 98450 12345"],["0091 98450 12345","+91 98450 12345"],["+971 50 123 4567","+971 50 123 4567"]]){
+     f("clear").click();setField(B.contentDocument,f,"ecnum",typed);check("phone typed as "+typed,f("ecphone").value,want)}
+   setField(B.contentDocument,f,"docwho","Drishti Rao");check("doctor called Drishti",f("doctor").value,"Dr. Drishti Rao");}
   // 5. A new patient after Clear form: no details left over from the sample
   {const {c}=await cardFor((d,f)=>{d.getElementById("clear").click();setField(d,f,"name","Anu Rao")});
    check("new patient has no leftover details",c("moreWrap").hidden&&c("rWrap").hidden,true);}

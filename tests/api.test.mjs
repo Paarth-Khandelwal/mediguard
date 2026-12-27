@@ -86,6 +86,28 @@ ok("other addresses unaffected; list shows who edited", s === 200 && j.patients.
 ok("garbage body refused", s === 400);
 ok("empty (null) body refused, no crash", (await call(patient.POST, "null").catch(() => [500]))[0] === 401 && (await call(menu.POST, "null").catch(() => [500]))[0] === 400);
 
+// ---- Two people editing the same record ----
+{
+  const rec = { n: "Clash Test", al: "Peanuts", ep: "+91 98450 12345" }, stored = () => JSON.parse(store.get("patient:" + cid));
+  let [, made] = await call(patient.POST, { action: "save", password: "team-pw", pin: "111222", record: rec }, "3.3.3.3"); const cid = made.id;
+  const old = "2020-01-01T00:00:00.000Z";
+  [s] = await call(patient.POST, { action: "update", id: cid, pin: "111222", base: old, record: { ...rec, al: "None" } });
+  ok("patient's old copy can't overwrite a newer record", s === 409 && stored().al === "Peanuts");
+  [s] = await call(patient.POST, { action: "save", password: "team-pw", id: cid, base: "", record: { ...rec, al: "None" } }, "3.3.3.3");
+  ok("admin's old copy can't either", s === 409 && stored().al === "Peanuts");
+  [s] = await call(patient.POST, { action: "update", id: cid, pin: "111222", base: stored().updated, record: { ...rec, al: "Peanuts, eggs" } });
+  ok("newest copy saves", s === 200 && stored().al === "Peanuts, eggs");
+}
+
+// ---- Database down ----
+{
+  const url = globalThis.fetch; globalThis.fetch = async () => { throw new TypeError("fetch failed"); };
+  const log = console.error; console.error = () => {};
+  const [st, body, res] = await call(patient.POST, { action: "login", id, pin: "482915" });
+  ok("database down: clear message our pages can read", st === 503 && /Try again/.test(body.error) && !!res.headers.get("access-control-allow-origin"));
+  globalThis.fetch = url; console.error = log;
+}
+
 // ---- Menu check ----
 google.reply = { candidates: [{ content: { parts: [{ text: '```json\n{"readable":true,"dishes":[{"name":"Kung Pao Chicken","verdict":"avoid","reason":"peanuts"},{"name":"Gulab Jamun","verdict":"maybe","reason":"sugar"}]}\n```' }] } }] };
 [s, j] = await call(menu.POST, { id, mime: "image/jpeg", image: "AAAA" });
