@@ -7,12 +7,13 @@
 <meta name="robots" content="noindex, nofollow">
 <title>MEDIGUARD ID</title>
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://mediguard-inky.vercel.app" crossorigin>
 <meta name="theme-color" content="#d42b2b">
 <style>
 /* The page a tapped MEDIGUARD band opens. The basics come from the link itself (after #),
    so they work offline. Saved patients (link has an id) then load the newest details from the online database. */
 body{margin:0;background:#f6f7f9;color:#111418;font:17px/1.5 system-ui,sans-serif}
-main{max-width:560px;margin:0 auto;padding:14px}
+main{max-width:560px;margin:0 auto;padding:14px;overflow-wrap:anywhere} /* a long word or link must not push the card off the screen */
 .top{background:#d42b2b;color:#fff;border-radius:16px 16px 0 0;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .blood{background:#fff;color:#d42b2b;font-weight:700;border-radius:999px;padding:3px 12px}
 .box{background:#fff;border:1.5px solid #f0caca;border-top:0;border-radius:0 0 16px 16px;padding:16px;display:grid;gap:12px}
@@ -69,8 +70,8 @@ function draw(p){
   el("n").textContent=p.n||(p.id?"Loading patient…":"No details on this link");if(p.n)document.title="MEDIGUARD · "+p.n;
   el("b").textContent=p.b||"-";
   show("a",p.a?"Age "+p.a:"");
-  // no patient on the link = we know nothing, so never claim "None known"
-  el("al").textContent=p.al||(p.n?"None known":"Unknown");
+  // a blank box is not "no allergies": say so, and never claim "None known"
+  el("al").textContent=p.al||(p.n?"Not recorded":"Unknown");
   show("r",p.r||"");show("c",p.c||"");show("m",p.m||"");show("no",p.no||"");
   const ep=p.ep||"", tel=ep.replace(/[^\d+]/g,"");
   show("ec",[p.en,ep].filter(Boolean).join(" · "));
@@ -91,6 +92,7 @@ function draw(p){
   }
   el("moreWrap").hidden=!el("more").children.length;
 }
+addEventListener("hashchange",()=>location.reload()); // another band opened in this same tab: never keep showing the last patient
 // 1. Straight away, from the link itself: works offline
 const q=new URLSearchParams(location.hash.slice(1));
 draw(Object.fromEntries(q));
@@ -101,9 +103,13 @@ if(/^[A-Za-z0-9]{10}$/.test(id||"")){
   el("status").textContent="Checking for newer details online…";
   const stop=new AbortController();setTimeout(()=>stop.abort(),6000); // works on older iPhones too
   fetch(API+"patient?id="+id,{signal:stop.signal})
-    .then(r=>r.ok?r.json():Promise.reject())
-    .then(p=>{draw(p);el("status").textContent="Latest details from the online record (saved "+(p.updated||"").slice(0,10)+")."})
-    .catch(()=>{
+    .then(r=>r.ok?r.json():Promise.reject(r.status))
+    .then(p=>{draw(p);el("status").textContent="Latest details from the online record (saved "+(p.updated?new Date(p.updated).toLocaleDateString([],{day:"numeric",month:"short",year:"numeric"}):"earlier")+")."})
+    .catch(err=>{
+      if(err===404){
+        if(!q.get("n"))el("n").textContent="Record not found";
+        el("menu").hidden=true;el("status").textContent="There is no online record with this ID."+(q.get("n")?" Showing the details stored on the band.":" Ask the MEDIGUARD admin for a new link.");return;
+      }
       if(!q.get("n"))el("n").textContent="Needs internet"; // a share link with only the Record ID has nothing to show offline
       el("status").textContent=q.get("n")?"Offline: showing the details stored on the band. They may be older than the online record."
         :"This link only holds a Record ID. Connect to the internet to see the patient.";

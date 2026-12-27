@@ -196,7 +196,7 @@ let patients=[], shown=[], selected=null, group="all", sort={key:"updated",dir:-
 async function list(pw){
   const res=await fetch(API+"patient",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:"list",password:pw})}).catch(offline);
   const j=await res.json().catch(()=>({}));
-  if(!res.ok)throw new Error(j.error||("server said "+res.status));
+  if(!res.ok)throw Object.assign(new Error(j.error||("server said "+res.status)),{status:res.status});
   return j.patients;
 }
 // Made once and reused: building these for every row is what makes a long list slow
@@ -256,7 +256,7 @@ function preview(){
       const res=await fetch(API+"patient?id="+id);if(!res.ok)throw new Error(res.status===404?"This record no longer exists.":"The server had a problem.");
       const r=await res.json();if(mine!==asked)return; // another patient was picked meanwhile
       el("pBody").textContent="";
-      row("Allergies",r.al||"Not filled in. The card will say \"None known\", so check with the patient.",true);
+      row("Allergies",r.al||"Not filled in. The card says \"Not recorded\", so check with the patient.",true);
       row("Age and blood group",[r.a&&"Age "+r.a,r.b].filter(Boolean).join(" · ")||"Not filled in");
       row("Emergency contact",[r.en,r.ep].filter(Boolean).join(" · ")||"Not filled in");
       for(const [k,label] of FIELDS)if(r[k])row(label,r[k]);
@@ -334,7 +334,7 @@ el("logout").addEventListener("click",()=>{
 // Coming back in the same tab (e.g. from the builder): stay logged in
 try{
   const pw=sessionStorage.getItem("mg-team");
-  if(pw){say("loginMsg","Logging in…");enter(pw).then(()=>say("loginMsg",""),err=>{try{sessionStorage.removeItem("mg-team")}catch(e){}say("loginMsg",err.message,"bad")})}
+  if(pw){say("loginMsg","Logging in…");enter(pw).then(()=>say("loginMsg",""),err=>{if(err.status===401)try{sessionStorage.removeItem("mg-team")}catch(e){}say("loginMsg",err.message,"bad")})}
 }catch(e){}
 }
 </script>

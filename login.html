@@ -49,7 +49,7 @@ main:has(#loginBox:not([hidden])) #hello{text-align:center}
       <div><label for="f-n">Full name</label><input id="f-n" maxlength="40"></div>
       <div class="row">
         <div><label for="f-a">Age</label><input id="f-a" inputmode="numeric" maxlength="3"></div>
-        <div><label for="f-b">Blood group</label><input id="f-b" maxlength="3" placeholder="e.g. B+"></div>
+        <div><label for="f-b">Blood group</label><select id="f-b"><option value="">Select</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
       </div>
       </section>
       <section class="box">
@@ -97,7 +97,9 @@ const offline=()=>{throw new Error("No connection. Check your internet and try a
 const KEYS=["n","a","b","al","r","c","m","s","en","ep","d","dp","h","ho","v","i","no","x"];
 const say=(id,t,kind)=>{el(id).textContent=t;el(id).className="msg "+(kind||"")};
 const typed=()=>JSON.stringify(KEYS.map(k=>el("f-"+k).value.trim()));
-let saved=""; // the details as last loaded or saved
+// A saved record's time in the reader's own time zone (the server stores UTC)
+const when=iso=>new Date(iso).toLocaleString([],{dateStyle:"medium",timeStyle:"short"});
+let saved="", base=""; // the details as last loaded or saved, and when that version was saved
 const unsaved=()=>who&&typed()!==saved;
 addEventListener("beforeunload",e=>{if(unsaved())e.preventDefault()}); // the browser asks before leaving
 // The browser's own message bubble on the field itself: it scrolls there, focuses it and tells screen readers
@@ -108,13 +110,14 @@ async function post(body){
   // text/plain keeps it one simple request (no preflight); the server reads the JSON inside
   const res=await fetch(API+"patient",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)}).catch(offline);
   const j=await res.json().catch(()=>({}));
-  if(!res.ok)throw new Error(j.error||("server said "+res.status));
+  if(!res.ok)throw Object.assign(new Error(j.error||("server said "+res.status)),{status:res.status});
   return j;
 }
+function greet(name){el("hello").textContent="Hello, "+(name||"there")+(base?" · last updated "+when(base):"")}
 function show(rec){
+  const b=rec.b;if(b&&![...el("f-b").options].some(o=>o.value===b))el("f-b").add(new Option(b)); // older records: keep whatever was typed
   for(const k of KEYS){el("f-"+k).value=rec[k]||"";el("f-"+k).setCustomValidity("")}
-  saved=typed();
-  el("hello").textContent="Hello, "+(rec.n||"there")+(rec.updated?" · last updated "+rec.updated.slice(0,10):"");
+  saved=typed();base=rec.updated||"";greet(rec.n);
   el("menuBtn").href="menu.html#id="+who.id;el("cardBtn").href="t.html#id="+who.id;
   el("loginBox").hidden=true;el("me").hidden=false;
 }
@@ -145,12 +148,12 @@ el("editBox").addEventListener("submit",async e=>{
   if(!rec.n){say("saveMsg","Your name can't be empty.","bad");invalid("f-n","Type your name.");return}
   if(!rec.al){say("saveMsg",'Allergies can\'t be empty: write "None" if you have none.',"bad");invalid("f-al",'Write your allergies, or "None".');return}
   if(rec.ep.replace(/\D/g,"").length<7){say("saveMsg","Add an emergency phone number: the card's Call button needs it.","bad");invalid("f-ep","Type the full phone number.");return}
-  if(rec.d&&!/^dr\.?\s/i.test(rec.d))rec.d="Dr. "+rec.d; // same automatic "Dr." as the builder
+  rec.d=rec.d.replace(/^dr(\.\s*|\s+)/i,"");if(rec.d)rec.d="Dr. "+rec.d; // same automatic "Dr." as the builder
   say("saveMsg","Saving…","wait");el("saveBtn").disabled=true;
   try{
-    const j=await post({action:"update",id:who.id,pin:who.pin,record:rec});
-    el("f-d").value=rec.d;saved=JSON.stringify(KEYS.map(k=>rec[k]));
-    say("saveMsg","Saved ("+j.updated.slice(0,16).replace("T"," ")+"). Your card and menu check now use these details.","good");
+    const j=await post({action:"update",id:who.id,pin:who.pin,base,record:rec});
+    el("f-d").value=rec.d;saved=JSON.stringify(KEYS.map(k=>rec[k]));base=j.updated;greet(rec.n);
+    say("saveMsg","Saved ("+when(base)+"). Your card and menu check now use these details.","good");
   }catch(err){say("saveMsg","Couldn't save: "+err.message,"bad")}
   el("saveBtn").disabled=false;
 });
@@ -166,7 +169,13 @@ el("logout").addEventListener("click",()=>{
 try{
   el("lid").value=localStorage.getItem("mg-id")||"";
   const s=JSON.parse(sessionStorage.getItem("mg-login")||"null");
-  if(s)login(s.id,s.pin).catch(()=>{try{sessionStorage.removeItem("mg-login")}catch(e){}});
+  if(s){
+    say("loginMsg","Logging in…","wait");
+    login(s.id,s.pin).then(()=>say("loginMsg",""),err=>{
+      say("loginMsg",err.message,"bad");
+      if(err.status===401||err.status===404)try{sessionStorage.removeItem("mg-login")}catch(e){} // no connection: stay logged in for the next try
+    });
+  }
 }catch(e){}
 }
 </script>

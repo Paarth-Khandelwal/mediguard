@@ -83,7 +83,7 @@ pre{background:var(--raised);border:1px solid var(--line);border-radius:8px;padd
         <div><label for="meds">Current medicines</label><textarea id="meds" maxlength="120" placeholder="e.g. Salbutamol inhaler 2 puffs as needed"></textarea></div>
         <div class="row">
           <div><label for="ecwho">Emergency contact</label><div class="phone-in"><select id="ecrel" aria-label="Relation to the patient"></select><input id="ecwho" maxlength="34" placeholder="Name, e.g. Suresh Kumar"></div><input id="ecname" type="hidden"></div>
-          <div><label for="ecnum">Emergency phone <small>(required to save)</small></label><div class="phone-in"><select id="eccc" aria-label="Emergency phone country code"></select><input id="ecnum" inputmode="numeric" maxlength="14" placeholder="98450 12345"></div><input id="ecphone" type="hidden"></div>
+          <div><label for="ecnum">Emergency phone <small>(required to save)</small></label><div class="phone-in"><select id="eccc" aria-label="Emergency phone country code"></select><input id="ecnum" inputmode="numeric" maxlength="18" placeholder="98450 12345"></div><input id="ecphone" type="hidden"></div>
         </div>
         <div><label for="notes">Extra notes <small>(optional)</small></label><input id="notes" maxlength="80" placeholder="e.g. Organ donor, uses insulin pump"></div>
       </form>
@@ -128,7 +128,7 @@ pre{background:var(--raised);border:1px solid var(--line);border-radius:8px;padd
         <div><label for="schedule">Full medicine schedule <small>(doses and times)</small></label><textarea id="schedule" maxlength="600" placeholder="e.g. Metformin 500 mg - 8 am and 8 pm after food"></textarea></div>
         <div class="row">
           <div><label for="docwho">Family doctor's name</label><div class="prefix-in"><span>Dr.</span><input id="docwho" maxlength="56" placeholder="Anita Rao"></div><input id="doctor" type="hidden"></div>
-          <div><label for="docnum">Family doctor's phone</label><div class="phone-in"><select id="doccc" aria-label="Doctor's phone country code"></select><input id="docnum" inputmode="numeric" maxlength="14" placeholder="80 2345 6789"></div><input id="docphone" type="hidden"></div>
+          <div><label for="docnum">Family doctor's phone</label><div class="phone-in"><select id="doccc" aria-label="Doctor's phone country code"></select><input id="docnum" inputmode="numeric" maxlength="18" placeholder="80 2345 6789"></div><input id="docphone" type="hidden"></div>
         </div>
         <div><label for="hospital">Preferred hospital</label><input id="hospital" maxlength="80" placeholder="e.g. Apollo, Bannerghatta Road"></div>
         <div class="row">
@@ -165,6 +165,7 @@ pre{background:var(--raised);border:1px solid var(--line);border-radius:8px;padd
         <div><label for="ppin">Patient PIN <small>(6 digits, for the patient's login page; leave empty to keep the current one)</small></label><input id="ppin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="e.g. 482915"></div>
         <div class="btns"><button class="primary" id="dbsave" type="button">Save to database</button><button id="dblist" type="button">Show all patients</button><button id="menucheck" type="button">Check a restaurant menu</button></div>
         <div class="nfcmsg" id="dbmsg" aria-live="polite"></div>
+        <button id="dbreload" type="button" hidden>Load newest version</button>
         <ul class="plist" id="dblistout"></ul>
         <p class="note" style="margin:0">Saving again with the same Record ID updates it: a tap (with internet) then shows the new details, with no need to rewrite the band. Details too long for the sticker are fine once saved here.</p>
       </div>
@@ -218,7 +219,7 @@ const detailIds=["reactions","history","schedule","doctor","docphone","hospital"
 // Phone numbers: a country-code picker plus a digits-only box, joined into one hidden field ("+91 98450 12345")
 const PHONES={ecphone:["eccc","ecnum"],docphone:["doccc","docnum"]};
 const COUNTRY_CODES=[["+91","India"],["+1","USA / Canada"],["+44","UK"],["+971","UAE"],["+966","Saudi Arabia"],["+974","Qatar"],
-  ["+965","Kuwait"],["+968","Oman"],["+977","Nepal"],["+880","Bangladesh"],["+94","Sri Lanka"],["+65","Singapore"],["+60","Malaysia"],["+61","Australia"],["+49","Germany"]];
+  ["+965","Kuwait"],["+968","Oman"],["+977","Nepal"],["+880","Bangladesh"],["+94","Sri Lanka"],["+65","Singapore"],["+60","Malaysia"],["+61","Australia"],["+49","Germany"],["+","Other: type the code too"]];
 const ids=[...tagIds,...detailIds,"pid"]; // pid = the online Record ID
 const el=id=>document.getElementById(id);
 const samples=[
@@ -263,7 +264,7 @@ function tagText(d){
   if(d.name)L.push("Name: "+d.name);
   const ab=[d.age&&("Age: "+d.age),d.blood&&("Blood: "+d.blood)].filter(Boolean).join(" | ");
   if(ab)L.push(ab);
-  L.push("ALLERGIES: "+(d.allergies||"None known"));
+  L.push("ALLERGIES: "+(d.allergies||"Not recorded"));
   if(d.conditions)L.push("Conditions: "+d.conditions);
   if(d.meds)L.push("Medicines: "+d.meds);
   if(d.notes)L.push("Notes: "+d.notes);
@@ -285,22 +286,24 @@ function tagRecords(d){
 }
 // The link to share or open: saved patients just need their ID (everything loads online)
 const shareLink=d=>d.pid?SITE+"t.html#id="+d.pid:cardLink(d);
+const DR=/^dr(\.\s*|\s+)/i; // "Dr. " or "Dr ", but not the start of a name like Drishti
 function render(){
   if(/\D/.test(el("age").value))el("age").value=el("age").value.replace(/\D/g,""); // age: digits only, also when pasted
   if(/[\d+]/.test(el("docwho").value))el("docwho").value=el("docwho").value.replace(/[\d+]/g,""); // doctor's name: no phone digits (they go in the phone box)
   // "Dr." is added automatically; a typed "Dr." is not doubled
-  const dn=el("docwho").value.trim().replace(/^dr\.?\s*/i,"");el("doctor").value=dn?"Dr. "+dn:"";
+  const dn=el("docwho").value.trim().replace(DR,"");el("doctor").value=dn?"Dr. "+dn:"";
   // Emergency contact = relation + name, joined with " - " automatically ("Father - Suresh Kumar")
   el("ecname").value=[el("ecrel").value,el("ecwho").value.trim()].filter(Boolean).join(" - ");
   for(const [hidden,[cc,num]] of Object.entries(PHONES)){
-    const v=el(num).value;if(/[^\d ]/.test(v))el(num).value=v.replace(/[^\d ]/g,""); // phone: digits and spaces only
-    const n=el(num).value.trim();el(hidden).value=n?el(cc).value+" "+n:"";
+    const v=el(num).value,ok=v.replace(/^\s*00/,"+").replace(/(?!^)\+|[^\d+ ]/g,"");if(ok!==v)el(num).value=ok; // phone: digits and spaces, and a + only in front
+    // A number with its own code ("+91 98450 12345") is used as it is. Otherwise the picked code goes in front, without the 0 used inside a country.
+    const n=ok.trim(),code=el(cc).value;el(hidden).value=!n||n==="+"?"":n[0]==="+"?n:code==="+"?"+"+n:code+" "+n.replace(/^0(?=\d)/,"");
   }
   const d=data();
   el("pName").textContent=d.name||"Patient name";
   el("pBlood").textContent=d.blood||"-";
   el("pAge").textContent=d.age?("Age "+d.age):"";
-  el("pAll").textContent=d.allergies||"None known";
+  el("pAll").textContent=d.allergies||"Not recorded";
   el("pCond").textContent=d.conditions||"None recorded";
   el("pMeds").textContent=d.meds||"None recorded";
   el("pNotes").textContent=d.notes;el("pNotesWrap").hidden=!d.notes;
@@ -323,15 +326,14 @@ function render(){
     :r.detailsOnline?" · short link: basics on the band, details load from the online record":" · fits NTAG216 · Save to database for a shorter link"));
   el("nfcwrite").disabled=over;el("openlink").disabled=false;
   el("copylink").disabled=over;el("copy").disabled=!r.withText; // never hand NFC Tools something that won't fit
-  try{sessionStorage.setItem("mediguard-draft",JSON.stringify(d))}catch(e){} // cleared when the tab closes, so the next phone user can't see it
+  try{sessionStorage.setItem("mediguard-draft",JSON.stringify({...d,base}))}catch(e){} // cleared when the tab closes, so the next phone user can't see it
 }
 // Country-code pickers: India first
 for(const [cc] of Object.values(PHONES))el(cc).append(...COUNTRY_CODES.map(([code,name])=>new Option(code+" "+name,code)));
-// Split a stored "+91 98450 12345" back into the picker and the number box (unknown codes: keep them all in the box)
+// Split a stored "+91 98450 12345" or "+919845012345" back into the picker and the number box (unlisted codes: "Other", all in the box)
 function splitPhone(hidden){
-  const [cc,num]=PHONES[hidden], v=el(hidden).value, m=v.match(/^(\+\d{1,4})\s*(.*)$/);
-  if(m&&COUNTRY_CODES.some(([c])=>c===m[1])){el(cc).value=m[1];el(num).value=m[2]}
-  else{el(cc).value="+91";el(num).value=v.replace(/[^\d ]/g,"")}
+  const [cc,num]=PHONES[hidden], v=el(hidden).value.trim(), code=(COUNTRY_CODES.find(([c])=>v.startsWith(c))||["+91"])[0];
+  el(cc).value=code;el(num).value=v.startsWith(code)?v.slice(code.length).trim():v;
 }
 // Relation picker; "Relation" (empty) means none chosen
 const RELATIONS=["Father","Mother","Husband","Wife","Son","Daughter","Brother","Sister","Guardian","Friend","Other"];
@@ -342,18 +344,22 @@ function splitContact(){
   if(RELATIONS.includes(rel)){el("ecrel").value=rel;el("ecwho").value=v.slice(i+3)}
   else{el("ecrel").value="";el("ecwho").value=v}
 }
-function fill(d){ids.forEach(i=>el(i).value=d[i]||"");for(const i of ["name","ecnum","ppin"])el(i).setCustomValidity("");Object.keys(PHONES).forEach(splitPhone);splitContact();
-  el("docwho").value=el("doctor").value.replace(/^dr\.?\s*/i,"");render()} // the box shows the name without "Dr."
+let base="", forms=0; // base: when the version in this form was saved. forms: goes up each time another patient is put in the form
+function fill(d){forms++;base=d.base||"";el("dbreload").hidden=true;
+  if(d.blood&&![...el("blood").options].some(o=>o.value===d.blood))el("blood").add(new Option(d.blood)); // older records: keep whatever was typed
+  ids.forEach(i=>el(i).value=d[i]||"");for(const i of ["name","ecnum","ppin"])el(i).setCustomValidity("");Object.keys(PHONES).forEach(splitPhone);splitContact();
+  el("docwho").value=el("doctor").value.replace(DR,"");render()} // the box shows the name without "Dr."
 // Replacing the whole form can be undone until the next edit
 let before=null;
-function swap(d){before=data();fill(d);el("undo").hidden=!ids.some(i=>before[i])}
-el("undo").addEventListener("click",()=>{fill(before);el("undo").hidden=true;el("clear").focus()});
-for(const t of ["input","change"])document.addEventListener(t,()=>{el("undo").hidden=true});
+function swap(d){const now={...data(),base};if(ids.some(i=>now[i]))before=now;fill(d);el("undo").hidden=!before}
+el("undo").addEventListener("click",()=>{const same=before.pid===el("pid").value;fill({...before,base:same?base:before.base});before=null;el("undo").hidden=true;el("clear").focus()});
+for(const t of ["input","change"])document.addEventListener(t,()=>{before=null;el("undo").hidden=true});
 // The browser's own message bubble on the field itself: it scrolls there, focuses it and tells screen readers
 function invalid(id,msg){const f=el(id);f.setCustomValidity(msg);f.reportValidity();f.addEventListener("input",()=>f.setCustomValidity(""),{once:true})}
 el("ecrel").addEventListener("change",render);el("ecwho").addEventListener("input",render);el("docwho").addEventListener("input",render);
 ids.forEach(i=>el(i).addEventListener("input",render));
-for(const [cc,num] of Object.values(PHONES)){el(cc).addEventListener("change",render);el(num).addEventListener("input",render)}
+for(const [cc,num] of Object.values(PHONES)){el(cc).addEventListener("change",render);el(num).addEventListener("input",render);
+  el(num).addEventListener("change",()=>{if(el(num).value.trim()[0]==="+"){splitPhone(cc==="eccc"?"ecphone":"docphone");render()}})} // typed with its own code: move that to the picker
 document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>swap(samples[+b.dataset.p])));
 el("clear").addEventListener("click",()=>swap({}));
 el("f").addEventListener("submit",e=>e.preventDefault());
@@ -378,21 +384,23 @@ el("upload").addEventListener("click",async()=>{
   if(f.size>4*1024*1024){uploadSay("That file is over 4 MB. Take a smaller photo or compress the PDF.","bad");return}
   if(!el("teampw").value){uploadSay("Type the admin password first.","bad");return}
   const form=new FormData();form.append("file",f);form.append("password",el("teampw").value);
-  uploadSay("Uploading…","wait");el("upload").disabled=true;
+  const form0=forms;uploadSay("Uploading…","wait");el("upload").disabled=true;
   try{
     const res=await fetch(UPLOAD_API,{method:"POST",body:form}).catch(offline);
     const j=await res.json().catch(()=>({}));
     if(!res.ok||!j.url)throw new Error(j.error||("server said "+res.status));
+    if(forms!==form0)throw new Error("another patient was opened meanwhile. Open the right patient and upload it again.");
     // Add a line "name | link" to the list of reports
     const name=(el("reportname").value.trim()||f.name.replace(/\.[^.]+$/,"")).replace(/\|/g,"-");
     el("report").value=(el("report").value.trim()?el("report").value.trim()+"\n":"")+name+" | "+j.url;
     el("reportname").value="";el("reportfile").value="";render();
-    uploadSay("Uploaded. The report link is now inside the detailed link.","good");
+    uploadSay(el("pid").value?"Uploaded. Now press Save to database to put it on the patient's card.":"Uploaded. The report link is now inside the detailed link.","good");
   }catch(e){uploadSay("Upload failed: "+e.message,"bad")}
   el("upload").disabled=false;
 });
 
 /* ---------- Online record: save, load and list patients in the database (api/patient.js) ---------- */
+let loads=0; // only the newest load may fill the form
 function dbSay(msg,kind){el("dbmsg").textContent=msg;el("dbmsg").className="nfcmsg "+(kind||"")}
 // Form fields <-> a record with the short names (n, al, ...) used by the link, the card and the database
 function toRecord(d){const rec={};for(const [k,id] of Object.entries(LINK_KEYS))if(id!=="pid"&&d[id])rec[k]=d[id];return rec}
@@ -402,33 +410,45 @@ async function dbPost(body){
   // text/plain keeps it a "simple" request (no extra preflight); the server reads the JSON inside
   const res=await fetch(API+"patient",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({...body,password:el("teampw").value})}).catch(offline);
   const j=await res.json().catch(()=>({}));
-  if(!res.ok)throw new Error(j.error||("server said "+res.status));
+  if(!res.ok)throw Object.assign(new Error(j.error||("server said "+res.status)),{status:res.status});
   return j;
 }
+// A saved record's time in the reader's own time zone (the server stores UTC)
+const when=iso=>iso?new Date(iso).toLocaleString([],{dateStyle:"medium",timeStyle:"short"}):"";
 async function dbLoad(pid){
+  const mine=++loads;
   dbSay("Loading the newest online record…","wait");
   try{
     const res=await fetch(API+"patient?id="+encodeURIComponent(pid)).catch(offline);
     const j=await res.json().catch(()=>({}));
     if(!res.ok)throw new Error(j.error||("server said "+res.status));
-    swap(fromRecord(j,pid));
-    dbSay("Loaded "+(j.n||"the record")+" (last saved "+(j.updated||"").slice(0,16).replace("T"," ")+").","good");
-  }catch(e){dbSay("Couldn't load the online record: "+e.message,"bad")}
+    if(mine!==loads)return;
+    swap({...fromRecord(j,pid),base:j.updated||""});
+    dbSay("Loaded "+(j.n||"the record")+" (last saved "+when(j.updated)+").","good");
+  }catch(e){if(mine===loads){dbSay("Couldn't load the online record: "+e.message,"bad");offerLoad(pid)}}
 }
+// "Load newest version" button, shown when the form is missing or behind the online record
+let behind="";
+function offerLoad(pid){behind=pid;el("dbreload").hidden=false}
+el("dbreload").addEventListener("click",()=>dbLoad(behind));
 el("dbsave").addEventListener("click",async()=>{
   const d=data(), isNew=!d.pid, pin=el("ppin").value.replace(/\D/g,"");
   if(!d.name){dbSay("Type the patient's name first.","bad");invalid("name","Type the patient's name.");return}
   // same rule as api/patient.js: the card's Call button needs a real number, not just "+91"
   if((d.ecphone||"").replace(/\D/g,"").length<7){dbSay("Add an emergency phone number: the card's Call button needs it.","bad");invalid("ecnum","Type the full phone number.");return}
   if(pin&&pin.length!==6){dbSay("The patient PIN must be exactly 6 digits.","bad");invalid("ppin","Type exactly 6 digits, or leave it empty.");return}
-  dbSay("Saving…","wait");el("dbsave").disabled=true;
+  const form0=forms;dbSay("Saving…","wait");el("dbsave").disabled=true;
   try{
-    const j=await dbPost({action:"save",id:d.pid,record:toRecord(d),pin:pin||undefined});
-    el("pid").value=j.id;el("ppin").value="";render();
+    const j=await dbPost({action:"save",id:d.pid,base,record:toRecord(d),pin:pin||undefined});
+    if(forms!==form0){dbSay("Saved "+d.name+" ("+j.id+"). The form now shows another patient.","good");el("dbsave").disabled=false;return}
+    base=j.updated;el("pid").value=j.id;el("ppin").value="";el("dbreload").hidden=true;render();
     const login=j.pinSet?" Patient login: ID "+j.id+" with the PIN you set, at "+SITE+"login.html":j.hasPin?"":" Tip: set a 6-digit Patient PIN so they can log in and use the menu check.";
     dbSay((isNew?"Saved as a new record ("+j.id+"). Now write the tag, so the band carries this Record ID."
                 :"Updated. A tap with internet now shows these details; no need to rewrite the band unless the basics changed.")+login,"good");
-  }catch(e){dbSay("Save failed: "+e.message,"bad")}
+  }catch(e){
+    if(e.status===409){dbSay("Not saved: this form doesn't have the record's newest version. Load it, then make your change again (Undo brings your version back).","bad");if(forms===form0)offerLoad(d.pid)}
+    else dbSay("Save failed: "+e.message,"bad");
+  }
   el("dbsave").disabled=false;
 });
 // Menu check works from the online record, so the patient must be saved first
@@ -438,13 +458,14 @@ el("menucheck").addEventListener("click",()=>{
   window.open("menu.html#id="+pid,"_blank","noopener");
 });
 el("dblist").addEventListener("click",async()=>{
-  dbSay("Loading the patient list…","wait");el("dblistout").innerHTML="";
+  dbSay("Loading the patient list…","wait");
   try{
     const {patients}=await dbPost({action:"list"});
+    el("dblistout").textContent=""; // only now, so two quick clicks can't list everyone twice
     dbSay(patients.length+" patient(s) in the database.","good");
     for(const p of patients){
-      const li=document.createElement("li"),who=document.createElement("span"),when=document.createElement("small"),btn=document.createElement("button");
-      who.textContent=p.name;when.textContent=" "+p.updated.slice(0,10)+(p.by==="patient"?" · edited by patient":"");who.append(when); // textContent: names can't inject code
+      const li=document.createElement("li"),who=document.createElement("span"),date=document.createElement("small"),btn=document.createElement("button");
+      who.textContent=p.name;date.textContent=" "+when(p.updated)+(p.by==="patient"?" · edited by patient":"");who.append(date); // textContent: names can't inject code
       btn.type="button";btn.textContent="Edit";btn.addEventListener("click",()=>dbLoad(p.id));
       li.append(who,btn);el("dblistout").append(li);
     }
@@ -470,7 +491,7 @@ function parseTag(text){
       }else if(keys[key])d[keys[key]]=val;
     }
   }
-  if(d.allergies==="None known")d.allergies="";
+  if(d.allergies==="None known"||d.allergies==="Not recorded")d.allergies="";
   return d;
 }
 
@@ -531,12 +552,13 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js"); // sa
 
 try{localStorage.removeItem("mediguard-draft")}catch(e){} // wipe drafts that older versions kept forever
 let saved=null;try{saved=JSON.parse(sessionStorage.getItem("mediguard-draft")||"null")}catch(e){}
-fill(saved&&saved.name?saved:samples[0]);
+fill(saved||samples[0]);
 // Opened from the admin portal: admin password from this tab's login, then "#edit=ID" loads that patient, "#new" starts empty
 try{const pw=sessionStorage.getItem("mg-team");if(pw)el("teampw").value=pw}catch(e){}
 const want=new URLSearchParams(location.hash.slice(1));
-if(/^[A-Za-z0-9]{10}$/.test(want.get("edit")||"")){dbLoad(want.get("edit"));el("teampw").scrollIntoView({block:"center"})}
-else if(want.has("new"))fill({});
+if(/^[A-Za-z0-9]{10}$/.test(want.get("edit")||"")){(saved?swap:fill)({});dbLoad(want.get("edit"));el("teampw").scrollIntoView({block:"center"})}
+else if(want.has("new"))(saved?swap:fill)({});
+if(location.hash)history.replaceState(null,"",location.pathname); // so refreshing keeps what was typed since
 }
 </script>
 </body>

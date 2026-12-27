@@ -2,12 +2,12 @@
 // The builder sends one PDF or photo plus the admin password; we store it in Vercel Blob
 // and send back its link, which then goes inside the patient's detailed link.
 import { put } from "@vercel/blob";
-import { reply, teamCheck } from "./_db.js";
+import { reply, safe, teamCheck } from "./_db.js";
 
 const TYPES = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const MAX = 4 * 1024 * 1024; // Vercel functions accept about 4.5 MB per request
 
-export async function POST(request) {
+export const POST = safe(async (request) => {
   let form;
   try { form = await request.formData(); } catch { return reply({ error: "Send the file as a form" }, 400); }
 
@@ -25,4 +25,4 @@ export async function POST(request) {
     access: "public", contentType: file.type, addRandomSuffix: true,
   });
   return reply({ url: blob.url });
-}
+});

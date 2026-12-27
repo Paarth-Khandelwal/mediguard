@@ -13,6 +13,13 @@ export async function redis(...command) {
 }
 
 export const reply = (body, status = 200) => Response.json(body, { status, headers: { "Access-Control-Allow-Origin": SITE } });
+// Wraps a handler: if the database or storage doesn't answer, the page still gets a clear message instead of a bare "500"
+export const safe = (handler) => async (request) => {
+  try { return await handler(request); } catch (e) {
+    console.error(e); // details go to Vercel's logs only
+    return reply({ error: "The MEDIGUARD server has a problem. Try again in a minute." }, 503);
+  }
+};
 export const isId = (id) => /^[A-Za-z0-9]{10}$/.test(id || "");
 
 // Lock-out after too many wrong passwords or PINs in 15 minutes. Each try is counted before it is checked,

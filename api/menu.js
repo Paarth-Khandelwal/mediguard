@@ -3,7 +3,7 @@
 // Privacy: only the menu photo plus allergies, reactions, conditions and medicines go to Google: no name, phone or ID.
 //   POST {id, image: "<base64 JPEG>", mime: "image/jpeg"}  (sent as text/plain JSON: one simple request, no preflight)
 
-import { redis, reply } from "./_db.js";
+import { redis, reply, safe } from "./_db.js";
 
 // Free-tier model with image input; change it in Vercel's settings (GEMINI_MODEL) if Google retires it
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"; // 3.8-flash judged better but took 50-110 s per menu
@@ -44,7 +44,7 @@ function parseReply(text) {
   return { readable: j.readable !== false && dishes.length > 0, dishes };
 }
 
-export async function POST(request) {
+export const POST = safe(async (request) => {
   let body;
   try { body = JSON.parse(await request.text()) || {}; } catch { return reply({ error: "Bad request" }, 400); }
   if (!/^[A-Za-z0-9]{10}$/.test(body.id || "")) return reply({ error: "Save the patient to the database first: the menu check needs a Record ID" }, 400);
@@ -80,4 +80,4 @@ export async function POST(request) {
   } catch {
     return reply({ error: "The AI reply could not be read. Try a clearer photo." }, 502);
   }
-}
+});

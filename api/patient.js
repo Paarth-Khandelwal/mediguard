@@ -1,11 +1,13 @@
 // MEDIGUARD patient records (runs on Vercel). Database: Upstash Redis, through ./_db.js.
 //   GET  /api/patient?id=XXXXXXXXXX                    -> one record (anyone with the ID, like tapping the band)
-//   POST {action:"save", password, id?, record, pin?}   -> admin: creates or updates a record (and the patient's PIN)
+//   POST {action:"save", password, id?, base?, record, pin?} -> admin: creates or updates a record (and the patient's PIN)
 //   POST {action:"list", password}                      -> admin: all patients
 //   POST {action:"login", id, pin}                      -> patient: their own record
-//   POST {action:"update", id, pin, record}             -> patient: changes their own details (not reports)
+//   POST {action:"update", id, pin, base?, record}       -> patient: changes their own details (not reports)
+// base = the record's "updated" time when it was opened. If someone saved it since, the save is refused (409),
+// so an old copy can't overwrite a newer allergy or medicine.
 // Records use the same short field names as the tag link (n = name, al = allergies, ...).
-import { redis, reply, isId, teamCheck, tooMany, hashPin } from "./_db.js";
+import { redis, reply, safe, isId, teamCheck, tooMany, hashPin } from "./_db.js";
 
 // The tap card's green Call button needs this number, so no record is saved without it.
 // 7+ digits: a country code alone ("+91") is not a phone number.
@@ -31,6 +33,8 @@ function cleanRecord(input) {
   return rec;
 }
 
+const changedSince = (rec, base) => base !== undefined && (rec?.updated || "") !== base;
+
 // Patient login check: 5 wrong PINs for one ID -> that ID is locked for 15 minutes.
 // Returns {rec} when allowed, or {res} with the reply to send back.
 async function patientCheck(id, pin) {
@@ -44,15 +48,15 @@ async function patientCheck(id, pin) {
   return raw ? { rec: JSON.parse(raw) } : { res: reply({ error: "No record with that ID" }, 404) };
 }
 
-export async function GET(request) {
+export const GET = safe(async (request) => {
   const id = new URL(request.url).searchParams.get("id");
   if (!isId(id)) return reply({ error: "Bad record ID" }, 400);
   const rec = await redis("GET", "patient:" + id);
   return rec ? reply(JSON.parse(rec)) : reply({ error: "No record with that ID" }, 404);
-}
+});
 
 // The body is sent as plain text (JSON inside), so the browser makes one simple request with no extra "preflight".
-export async function POST(request) {
+export const POST = safe(async (request) => {
   let body;
   try { body = JSON.parse(await request.text()) || {}; } catch { return reply({ error: "Bad request" }, 400); }
 
@@ -61,6 +65,7 @@ export async function POST(request) {
     const { rec, res } = await patientCheck(body.id, body.pin);
     if (res) return res;
     if (body.action === "login") return reply(rec);
+    if (changedSince(rec, body.base)) return reply({ error: "Your record was updated after you opened it. Reload this page to get the newest details, then make your change again." }, 409);
     const next = cleanRecord(body.record);
     if (!next.n) return reply({ error: "Your name can't be empty" }, 400);
     if (!next.al) return reply({ error: 'Allergies can\'t be empty: write "None" if you have none' }, 400);
@@ -87,13 +92,17 @@ export async function POST(request) {
     if (body.pin && !isPin(body.pin)) return reply({ error: "The patient PIN must be exactly 6 digits" }, 400);
     const rec = cleanRecord(body.record);
     if (!hasPhone(rec.ep)) return reply({ error: NEED_PHONE }, 400);
+    const id = isId(body.id) ? body.id : newId(); // same ID = edit the existing record
+    if (body.base !== undefined && isId(body.id)) {
+      const old = await redis("GET", "patient:" + id);
+      if (old && changedSince(JSON.parse(old), body.base)) return reply({ error: "This form doesn't have the record's newest version." }, 409);
+    }
     rec.updated = new Date().toISOString();
     rec.by = "team";
-    const id = isId(body.id) ? body.id : newId(); // same ID = edit the existing record
     await redis("SET", "patient:" + id, JSON.stringify(rec));
     await redis("SADD", "patients", id);
     if (body.pin) { await redis("SET", "pin:" + id, await hashPin(id, body.pin)); await redis("DEL", "fail:pin:" + id); }
     return reply({ id, updated: rec.updated, pinSet: !!body.pin, hasPin: !!body.pin || !!(await redis("GET", "pin:" + id)) });
   }
   return reply({ error: "Unknown action" }, 400);
-}
+});
